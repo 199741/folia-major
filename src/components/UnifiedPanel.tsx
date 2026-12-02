@@ -289,7 +289,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     currentSong={currentSong}
                     coverUrl={coverUrl}
                     like={like}
-                    onShowCover={() => onTabChange('local')}
+                    onShowCover={() => {}}
                 >
                     <SongCredits
                         currentSong={currentSong}
