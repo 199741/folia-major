@@ -237,6 +237,15 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             accountId: String(accountState[historyProviderId]?.user?.id ?? ''),
         };
     }, [accountState, historyProviderId, localSource?.kind]);
+    const historySourceLabel = localSource?.kind === 'local'
+        ? '本地音乐'
+        : localSource?.kind === 'navidrome'
+            ? 'Navidrome'
+            : localSource?.kind === 'stage'
+                ? '外部播放器'
+                : historyProviderId === 'netease'
+                    ? '网易云音乐'
+                    : historyProviderId || '当前音源';
     const historySecondaryText = useMemo(() => (song: SongResult, index: number) => {
         const record = historyRecords[index];
         if (!record) return getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家';
@@ -368,7 +377,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             </div>
         );
     }
-    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" secondaryText={historySecondaryText} /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
+    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header(`播放历史 · ${historySourceLabel}`, records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" secondaryText={historySecondaryText} /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
     return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} storageKey="play-queue" /></div></div>;
 };
 
