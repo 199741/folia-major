@@ -350,6 +350,14 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 playQueue={playQueue}
                 onPlaySong={onPlaySong}
                 onRemoveQueueSong={onRemoveSong}
+                onMoveQueueSong={(from, to) => {
+                    if (to < 0 || to >= playQueue.length || from === to) return;
+                    const nextQueue = [...playQueue];
+                    const [movedSong] = nextQueue.splice(from, 1);
+                    if (!movedSong) return;
+                    nextQueue.splice(to, 0, movedSong);
+                    usePlaybackStore.getState().setPlayQueue(nextQueue);
+                }}
                 onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
                 onOpenLocalLibrary={() => {
                     useSearchNavigationStore.getState().setHomeViewTab('local');
