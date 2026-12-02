@@ -1,16 +1,13 @@
-import { ListMusic } from 'lucide-react';
+import { Clock3, Heart, ListMusic, Music2, Search } from 'lucide-react';
 import type { CommandPaletteCommand } from '../types';
 import { createPanelCommand } from '../commandFactories';
 
-// src/components/command-palette/commands/panelCommands.ts
-// Commands in the `panel` group: opening the unified side panel on a given tab.
-
+// Commands for the six destinations in the independent player-library sidebar.
 export const panelCommands: CommandPaletteCommand[] = [
-    createPanelCommand('cover', 'Panel: cover', 'Open the cover panel tab', ['cover panel', '封面'], undefined, { executeShortcut: 'c' }),
-    createPanelCommand('controls', 'Panel: controls', 'Open the controls panel tab', ['controls panel', '控制']),
-    createPanelCommand('queue', 'Panel: queue', 'Open the queue panel tab', ['queue panel', '队列'], ListMusic),
-    createPanelCommand('account', 'Panel: quality', 'Open the quality panel tab', ['quality panel', 'audio quality', 'account panel', '音质', '账号', '账户']),
-    createPanelCommand('local', 'Panel: local', 'Open the local panel tab', ['local panel', '本地面板']),
-    createPanelCommand('navi', 'Panel: Navidrome', 'Open the Navidrome panel tab', ['panel navi', 'navi panel', 'navidrome 面板', '服务器面板']),
-    createPanelCommand('onlineLyrics', 'Panel: lyrics', 'Open the online lyrics panel tab', ['lyrics panel', '歌词面板']),
+    createPanelCommand('local', 'Panel: local', 'Open the local music library', ['local panel', 'local music', '本地音乐'], Music2),
+    createPanelCommand('search', 'Panel: search', 'Search for songs', ['song search', 'search music', '搜索歌曲'], Search),
+    createPanelCommand('liked', 'Panel: liked', 'Open liked songs', ['liked songs', 'favorites', '我喜欢', '收藏'], Heart),
+    createPanelCommand('playlists', 'Panel: playlists', 'Open playlists', ['playlists', '歌单'], ListMusic),
+    createPanelCommand('history', 'Panel: history', 'Open playback history', ['play history', 'recently played', '播放历史'], Clock3),
+    createPanelCommand('queue', 'Panel: queue', 'Open the playback queue', ['queue panel', 'play queue', '队列'], ListMusic),
 ];
