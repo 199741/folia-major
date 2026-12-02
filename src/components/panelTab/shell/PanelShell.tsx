@@ -120,6 +120,10 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
         >
             {header}
 
+            <div className="shrink-0" style={{ height: DOCK_HEIGHT_PX, marginTop: DOCK_GAP_PX }}>
+                {dock}
+            </div>
+
             {/* As wide as the surface, so the scrollbar (the kit's, as wide as the padding) lies in the surface's own padding. */}
             <div
                 className="st-t-unfold flex min-h-0 shrink flex-col overflow-hidden transition-[height]"
@@ -141,9 +145,6 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                 </div>
             </div>
 
-            <div className="shrink-0" style={{ height: DOCK_HEIGHT_PX, marginTop: DOCK_GAP_PX }}>
-                {dock}
-            </div>
         </motion.div>
     );
 };
