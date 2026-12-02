@@ -13,8 +13,10 @@ import { useCommandPalette } from './components/command-palette/useCommandPalett
 import { useCommandPaletteContext } from './hooks/useCommandPaletteContext';
 import { useReducedMotionFor } from './hooks/useReducedMotionFor';
 import AppShell from './components/app/AppShell';
+import AppNavigationSidebar from './components/app/navigation/AppNavigationSidebar';
 import Home from './components/app/Home';
 import PlayerPanel from './components/app/PlayerPanel';
+import PlayerLyricsRail from './components/app/player-panel/PlayerLyricsRail';
 import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
 import { useProviderSignOut } from './components/app/dialogs/useProviderSignOut';
@@ -752,6 +754,14 @@ export default function App() {
             setIsPanelOpen(false);
         }
     }, [currentView, isPanelOpen]);
+
+    // The player workspace opens directly into its queue column; users can still close it manually.
+    useEffect(() => {
+        if (currentView === 'player') {
+            setPanelTab('queue');
+            setIsPanelOpen(true);
+        }
+    }, [currentView, setIsPanelOpen, setPanelTab]);
 
     useEffect(() => {
         if (isPanelOpen) {
@@ -2761,7 +2771,7 @@ export default function App() {
             <WallToolsDockHost host={wallToolsHost}>
             {/* Home Mount Point */}
             <div
-                className="absolute inset-0 z-10"
+                className="absolute inset-y-0 left-[92px] right-0 z-10"
                 data-wall-handoff-layer="home"
                 style={{
                     pointerEvents: shouldShowHomeSurface && !wallHandoff.active ? 'auto' : 'none',
@@ -2799,7 +2809,7 @@ export default function App() {
                 {(currentView === 'lattice' || wallHandoff.keepsLattice) && (
                     <motion.div
                         key="lattice"
-                        className={`absolute inset-0 z-10 ${wallHandoff.active ? 'pointer-events-none' : 'pointer-events-auto'}`}
+                        className={`absolute inset-y-0 left-[92px] right-0 z-10 ${wallHandoff.active ? 'pointer-events-none' : 'pointer-events-auto'}`}
                         data-wall-handoff-layer="lattice"
                         initial={wallHandoff.latticeOpacity && wallHandoff.latticeOpacity.initial !== false
                             ? { opacity: wallHandoff.latticeOpacity.initial }
@@ -2857,6 +2867,14 @@ export default function App() {
             </AnimatePresence>
             </WallToolsDockHost>
 
+            <AppNavigationSidebar
+                currentView={currentView}
+                isDaylight={isDaylight}
+                onNavigateHome={navigateToHome}
+                onNavigatePlayer={navigateToPlayer}
+                onNavigateQueue={() => navigateToLattice('queue')}
+            />
+
             {/* Folium `playback.surface`: a source's own picture under the player page, kept for the window's life. */}
             <SurfacePlaybackHost visible={currentView === 'player'} />
 
@@ -2867,7 +2885,7 @@ export default function App() {
             {/* The visualizer is away while the wall covers it. When it is taken down and put
                 back, and when it comes up in a fade of this layer, is wallLayer.ts's. */}
             <div
-                className={`absolute inset-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
+                className={`${currentView === 'player' ? 'absolute top-[104px] bottom-[210px] left-[clamp(240px,21vw,334px)] right-[clamp(240px,21vw,334px)] max-[900px]:right-0 z-0' : 'absolute inset-y-0 left-[92px] right-0 z-0'}${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
                 style={visualizerBackdropStyle(blursVisualizerBackdrop)}
@@ -2877,6 +2895,16 @@ export default function App() {
                     {shouldMountVisualizer && <SceneHost {...visualizerRendererModel} songThemePair={songThemePair} animateStyleSwitch />}
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
+
+            {currentView === 'player' && (
+                <PlayerLyricsRail
+                    lines={visualizerRendererModel.lines}
+                    currentLineIndex={visualizerRendererModel.currentLineIndex}
+                    onSeek={visualizerRendererModel.onLyricLineSeek}
+                    theme={theme}
+                    isDaylight={isDaylight}
+                />
+            )}
 
             <StageSessionEmptyState
                 stageSource={stageSource}

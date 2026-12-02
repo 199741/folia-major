@@ -1,0 +1,244 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, FolderMusic } from 'lucide-react';
+import type { SongResult, LocalSong } from '../../types';
+import { getLocalSongs } from '../../services/db';
+import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
+import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
+import { getSizedCoverUrl } from '../../utils/coverUrl';
+import { useFoliaPlaylistsStore, useFavoriteFoliaPlaylist, useFoliaPlaylistContent } from '../../stores/useFoliaPlaylistsStore';
+import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
+import { usePlaybackStore } from '../../stores/usePlaybackStore';
+import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
+import { useSearchSources } from '../app/search/searchSources';
+import { useSearchSourceLabel } from '../app/search/SearchTabs';
+import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
+import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
+import { getNavidromeConfig } from '../../services/navidromeService';
+import { omni } from '../../services/onlineMusic/omni';
+import type { OmniCollection } from '../../types/onlineMusic';
+import type { SearchSource } from '../../stores/useSearchNavigationStore';
+import type { FoliaPlaylistSummary } from '../../types/foliaPlaylist';
+
+type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue';
+
+type Props = {
+    isOpen: boolean;
+    page: PanelPage;
+    currentSong: SongResult | null;
+    playQueue: SongResult[];
+    onPlaySong: (song: SongResult, queue: SongResult[]) => void;
+    onRemoveQueueSong: (index: number) => void;
+    onClearQueue: () => void;
+    onOpenLocalLibrary: () => void;
+};
+
+const coverOf = (song: SongResult): string | undefined => {
+    const cover = getProviderSongMetadata(song).coverUrl;
+    return cover ? getSizedCoverUrl(cover, 112) : undefined;
+};
+
+const TrackRows: React.FC<{ songs: SongResult[]; currentSong: SongResult | null; onPlay: (song: SongResult, songs: SongResult[]) => void; onAdd?: (song: SongResult) => void; onRemove?: (index: number) => void }> = ({ songs, currentSong, onPlay, onAdd, onRemove }) => (
+    <div className="space-y-1.5">
+        {songs.map((song, index) => {
+            const cover = coverOf(song);
+            const active = currentSong?.id === song.id && currentSong?.name === song.name;
+            return (
+                <div key={`${String(song.id)}:${index}`} className={`group flex min-w-0 items-center gap-3 rounded-xl px-2 py-2 transition-colors ${active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
+                    <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
+                            {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                            <span className="block truncate text-[13px] font-medium">{song.name}</span>
+                            <span className="mt-0.5 block truncate text-[11px] text-white/45">{getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
+                        </span>
+                        {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
+                    </button>
+                    {onAdd && <button type="button" aria-label="添加到队列" title="添加到队列" onClick={() => onAdd(song)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"><Plus size={16} /></button>}
+                    {onRemove && <button type="button" aria-label="移除" title="移除" onClick={() => onRemove(index)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 hover:bg-white/10 hover:text-white"><Trash2 size={15} /></button>}
+                </div>
+            );
+        })}
+    </div>
+);
+
+const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult, queue: SongResult[]) => void }> = ({ localSongs, onPlay }) => {
+    const { t } = useTranslation();
+    const query = useSearchNavigationStore(state => state.searchQuery);
+    const results = useSearchNavigationStore(state => state.searchResults ?? []);
+    const currentSong = usePlaybackStore(state => state.currentSong);
+    const setQueue = usePlaybackStore(state => state.setPlayQueue);
+    const source = useSearchNavigationStore(state => state.searchSourceTab);
+    const searching = useSearchNavigationStore(state => state.isSearching);
+    const error = useSearchNavigationStore(state => state.searchError);
+    const setQuery = useSearchNavigationStore(state => state.setSearchQuery);
+    const submit = useSearchNavigationStore(state => state.submitSearch);
+    const loadMore = useSearchNavigationStore(state => state.loadMoreSearchResults);
+    const hasMore = useSearchNavigationStore(state => state.hasMore);
+    const loadingMore = useSearchNavigationStore(state => state.isLoadingMore);
+    const { sources, activeProviderId } = useSearchSources(localSongs.length > 0);
+    const sourceLabel = useSearchSourceLabel();
+    const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
+    const run = (nextSource: SearchSource = selectedSource) => {
+        if (!query.trim() || !nextSource) return;
+        const request = submit({ query, sourceTab: nextSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
+        // The panel owns this search surface; keep the app-level home overlay closed.
+        useSearchNavigationStore.setState({ isSearchOpen: false });
+        void request;
+    };
+    useEffect(() => {
+        if (!source && selectedSource) {
+            useSearchNavigationStore.setState({ searchSourceTab: selectedSource });
+        }
+    }, [selectedSource, source]);
+    const count = useSearchNavigationStore(state => state.resultTotal);
+    const onLoadMore = () => void loadMore({ deps: { localSongs, t: key => String(t(key)) } });
+    return (
+        <div className="flex h-full min-h-0 flex-col gap-3">
+            <form onSubmit={event => { event.preventDefault(); run(); }} className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-3">
+                <Search size={16} className="shrink-0 text-white/40" />
+                <input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索歌曲、歌手或专辑" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-white/30" />
+                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next, searchKind: 'song' }); run(next); }} className="max-w-[104px] shrink-0 rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-1.5 text-[11px] text-white/75">
+                    {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
+                </select>
+            </form>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+                <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
+                    {hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white">{loadingMore ? '加载中…' : '加载更多'}</button>}
+                </div>
+            </div>
+        </div>
+    );
+};
+
+const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id: string) => void }> = ({ playlists, onSelect }) => (
+    <div className="space-y-1.5">
+        {playlists.map(playlist => (
+            <button key={playlist.id} type="button" onClick={() => onSelect(playlist.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/[0.06]">
+                <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06]">{playlist.coverUrl ? <img src={playlist.coverUrl} alt="" className="h-full w-full object-cover" /> : <ListMusic size={18} className="text-white/40" />}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{playlist.name}</span><span className="block text-[11px] text-white/40">{playlist.entryCount} 首</span></span>
+            </button>
+        ))}
+    </div>
+);
+
+const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
+    const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
+    const localSongResults = useMemo(() => buildLocalQueue(localSongs, undefined, undefined, LIST_ROW_COVER_SIZE), [localSongs]);
+    const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
+    const [providerLikedSongs, setProviderLikedSongs] = useState<SongResult[]>([]);
+    const [isProviderLikedLoading, setIsProviderLikedLoading] = useState(false);
+    const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
+    const [isProviderPlaylistLoading, setIsProviderPlaylistLoading] = useState(false);
+    const playlists = useFoliaPlaylistsStore(state => state.playlists);
+    const refreshPlaylists = useFoliaPlaylistsStore(state => state.refresh);
+    const favorite = useFavoriteFoliaPlaylist();
+    const favoriteContent = useFoliaPlaylistContent(page === 'liked' ? favorite?.id : selectedPlaylist);
+    const accountState = useOnlineProviderAccountStore(state => state.accounts);
+    const activeProvider = useOnlineProviderAccountStore(state => state.activeProviderId);
+    const providerAccount = accountState[activeProvider];
+    const providerPlaylists = (providerAccount?.collections ?? []).filter(collection => collection.type === 'playlist');
+    const selectedProviderPlaylist = providerPlaylists.find(collection => String(collection.id) === selectedPlaylist) ?? null;
+    const localSource = currentSong ? getPlaybackSourceRef(currentSong) : null;
+    const [historyVersion, setHistoryVersion] = useState(0);
+    const historyProviderId = localSource?.kind === 'online' ? localSource.providerId : activeProvider;
+    const records = useMemo(() => {
+        if (localSource?.kind === 'local') return recentPlayRecordsOf({ kind: 'local' }).map(record => record.song);
+        if (localSource?.kind === 'navidrome') return recentPlayRecordsOf({ kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) }).map(record => record.song);
+        if (localSource?.kind === 'stage') return [];
+        const accountId = String(accountState[historyProviderId]?.user?.id ?? '');
+        return historyProviderId ? recentPlayRecordsOf({ kind: 'online', providerId: historyProviderId, accountId }).map(record => record.song) : [];
+    }, [accountState, historyProviderId, localSource?.kind, historyVersion]);
+    useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
+    useEffect(() => {
+        if (!isOpen || (page !== 'local' && page !== 'search')) return;
+        let alive = true;
+        void getLocalSongs().then(songs => {
+            if (alive) setLocalSongs(songs);
+        });
+        return () => { alive = false; };
+    }, [isOpen, page]);
+    useEffect(() => {
+        if (isOpen) void refreshPlaylists();
+    }, [isOpen, refreshPlaylists]);
+    useEffect(() => {
+        if (isOpen && page === 'history') setHistoryVersion(version => version + 1);
+    }, [isOpen, page]);
+    useEffect(() => {
+        let alive = true;
+        if (!selectedProviderPlaylist) {
+            setProviderPlaylistSongs([]);
+            setIsProviderPlaylistLoading(false);
+            return () => { alive = false; };
+        }
+        setIsProviderPlaylistLoading(true);
+        void omni.getCollectionTracks(selectedProviderPlaylist as OmniCollection, { limit: 100, offset: 0 }).then(page => {
+            if (alive) setProviderPlaylistSongs(page.items as SongResult[]);
+        }).catch(error => {
+            console.warn('[PlayerPanel] Failed to read provider playlist:', error);
+            if (alive) setProviderPlaylistSongs([]);
+        }).finally(() => {
+            if (alive) setIsProviderPlaylistLoading(false);
+        });
+        return () => { alive = false; };
+    }, [selectedProviderPlaylist]);
+    useEffect(() => {
+        let alive = true;
+        const ids = providerAccount?.likedSongIds ?? [];
+        if (!activeProvider || ids.length === 0 || providerAccount?.status !== 'authenticated') {
+            setProviderLikedSongs([]);
+            setIsProviderLikedLoading(false);
+            return () => { alive = false; };
+        }
+        setIsProviderLikedLoading(true);
+        void omni.getSongDetails(activeProvider, ids).then(details => {
+            if (alive) setProviderLikedSongs(details.flatMap(detail => detail.status === 'found' ? [detail.song as SongResult] : []));
+        }).catch(error => {
+            console.warn('[PlayerPanel] Failed to read provider liked songs:', error);
+            if (alive) setProviderLikedSongs([]);
+        }).finally(() => {
+            if (alive) setIsProviderLikedLoading(false);
+        });
+        return () => { alive = false; };
+    }, [activeProvider, providerAccount?.likedSongIds, providerAccount?.status]);
+    const setQueue = usePlaybackStore(state => state.setPlayQueue);
+    const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
+    const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' && <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button>}</div>;
+    if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
+    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-center text-xs text-white/40"><FolderMusic size={26} /><span>还没有导入本地音乐</span><div className="flex gap-2"><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入歌曲</button><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入文件夹</button></div><span className="max-w-[230px] text-[10px] leading-relaxed">导入操作将在首页本地音乐页继续</span></div>}</div></div>;
+    if (page === 'liked') { const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated'); const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', likedCount)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">{isProviderLikedLoading || !favoriteContent.isLoaded ? '正在读取收藏…' : '还没有喜欢的歌曲'}</div>}</div></div>; }
+    if (page === 'playlists') {
+        const localPlaylists = playlists.filter(item => !item.isFavorite);
+        return (
+            <div className="flex h-full min-h-0 flex-col">
+                {header('歌单', providerPlaylists.length || localPlaylists.length)}
+                <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                    {selectedPlaylist ? (
+                        <>
+                            <button type="button" onClick={() => setSelectedPlaylist(null)} className="mb-2 px-2 text-xs text-white/45 hover:text-white">‹ 返回歌单</button>
+                            {selectedProviderPlaylist
+                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
+                                : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
+                        </>
+                    ) : providerPlaylists.length ? (
+                        <div className="space-y-1.5">
+                            {providerPlaylists.map(item => (
+                                <button key={String(item.id)} type="button" onClick={() => setSelectedPlaylist(String(item.id))} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/[0.06]">
+                                    <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06]">{item.coverUrl ? <img src={item.coverUrl} alt="" className="h-full w-full object-cover" /> : <ListMusic size={18} className="text-white/40" />}</span>
+                                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{item.name}</span><span className="block text-[11px] text-white/40">{item.trackCount ?? 0} 首</span></span>
+                                </button>
+                            ))}
+                        </div>
+                    ) : <PlaylistRows playlists={localPlaylists} onSelect={setSelectedPlaylist} />}
+                </div>
+            </div>
+        );
+    }
+    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">暂无播放历史</div>}</div></div>;
+    return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} /></div></div>;
+};
+
+export default PanelLibraryTab;
