@@ -97,7 +97,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
             exit={{ ...away, transition: kitTransition('move', reduced) }}
             data-testid="unified-panel-surface"
             data-still={isStill || undefined}
-            className="st-window pointer-events-auto @container hide-scrollbar flex h-[calc(100dvh-16px)] w-[320px] max-w-[320px] flex-col overflow-y-auto overflow-x-hidden rounded-xl border border-white/[0.08] bg-[#0b0c0f] text-zinc-100 shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3] [&[data-still]_*]:transition-none"
+            className="st-window pointer-events-auto @container hide-scrollbar flex h-[calc(100dvh-16px)] w-[334px] max-w-[334px] flex-col overflow-y-auto overflow-x-hidden rounded-xl border border-white/[0.08] bg-[#0b0c0f] text-zinc-100 shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3] [&[data-still]_*]:transition-none"
             style={{
                 ...panelTokens(isDaylight, theme, reduced),
                 '--pn-under': `${underPx}px`,
@@ -168,7 +168,7 @@ const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) =
         >
             {/* 平移只加在面板这一层：按钮（handle）是 fixed 的兄弟，外层一带 translate 就成了它的定位参照，会被一起带偏。 */}
             <div
-                className={`dock-companion dock-companion--panel-surface ${isDocked ? 'is-docked' : ''} pl-3 pr-2`}
+                className={`dock-companion dock-companion--panel-surface ${isDocked ? 'is-docked' : ''} pl-0 pr-0`}
                 // 挂上、取下的平移走完再请 player.layout 量一次面板（CSS 平移不触发它自己的测量）。
                 onTransitionEnd={invalidateLayout}
             >
