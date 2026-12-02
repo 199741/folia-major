@@ -187,7 +187,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
 }) => {
     const { t } = useTranslation();
     // 紧凑档（progress-bar v3）：卡片收进胶囊左端，面板按钮或墙工具按钮挂到右端（它们各自登记成“挂件”）。
-    const isCompact = useBottomDockStore(state => state.layout === 'compact');
+    const isCompact = currentView !== 'player' && useBottomDockStore(state => state.layout === 'compact');
     const companionCount = useBottomDockStore(state => Object.keys(state.companions).length);
     const companionHovered = useBottomDockStore(state => state.companionHovered);
     const isCompanionOpen = useBottomDockStore(state => Object.keys(state.openCompanions).length > 0);
