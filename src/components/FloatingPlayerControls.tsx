@@ -833,7 +833,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                 // 紧凑档收起和展开同一个宽度、同一个圆角（展开是圆角卡片，不是更高的胶囊），内边距交给里面的排布。
                                 ? `compact-capsule w-full ${glassBgExpanded}`
                                 : currentView === 'player'
-                                    ? 'w-full rounded-[22px] border border-white/[0.08] bg-[#0b0c0f]/95 p-5 shadow-[0_18px_50px_rgba(0,0,0,0.42)]'
+                                    ? 'w-full rounded-[24px] border border-white/[0.09] bg-[#0b0c0f]/95 px-7 py-6 shadow-[0_22px_60px_rgba(0,0,0,0.46)]'
                                     : `rounded-full ${showExpanded ? `p-3 ${glassBgExpanded} w-full` : `px-4 py-2 ${glassBgCollapsed} ${COLLAPSED_WIDTH_CLASS}`} `}`}
                     >
                         <motion.div
@@ -1032,7 +1032,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     );
 
     return (
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
             {/* Desktop Layout - responsive grid positions apply from the sm breakpoint */}
             {/* Mobile Layout - base grid positions apply below the sm breakpoint */}
             {/* Row 1: Centered Title */}
