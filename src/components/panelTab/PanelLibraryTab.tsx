@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History } from 'lucide-react';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History, ArrowUp, ArrowDown } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
@@ -38,6 +38,7 @@ type Props = {
     playQueue: SongResult[];
     onPlaySong: (song: SongResult, queue: SongResult[]) => void;
     onRemoveQueueSong: (index: number) => void;
+    onMoveQueueSong: (from: number, to: number) => void;
     onClearQueue: () => void;
     onOpenLocalLibrary: () => void;
 };
@@ -55,16 +56,18 @@ type TrackRowsProps = {
     onPlay: (song: SongResult, songs: SongResult[]) => void;
     onAdd?: (song: SongResult) => void;
     onRemove?: (index: number) => void;
+    onMove?: (from: number, to: number) => void;
     storageKey?: string;
     secondaryText?: (song: SongResult, index: number) => string;
 };
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
-const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, secondaryText }: {
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText }: {
     index: number;
     style: React.CSSProperties;
     secondaryText?: (song: SongResult, index: number) => string;
+    onMove?: (from: number, to: number) => void;
 } & TrackRowProps) => {
     const song = songs[index];
     if (!song) return null;
@@ -84,15 +87,19 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, s
                     {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
                 </button>
                 {onAdd && <button type="button" aria-label="添加到队列" title="添加到队列" onClick={() => onAdd(song)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"><Plus size={16} /></button>}
+                {onMove && <span className="flex shrink-0 items-center">
+                    <button type="button" aria-label="上移" title="上移" disabled={index === 0} onClick={() => onMove(index, index - 1)} className="grid h-7 w-7 place-items-center rounded-md text-white/30 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-15"><ArrowUp size={13} /></button>
+                    <button type="button" aria-label="下移" title="下移" disabled={index === songs.length - 1} onClick={() => onMove(index, index + 1)} className="grid h-7 w-7 place-items-center rounded-md text-white/30 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-15"><ArrowDown size={13} /></button>
+                </span>}
                 {onRemove && <button type="button" aria-label="移除" title="移除" onClick={() => onRemove(index)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 hover:bg-white/10 hover:text-white"><Trash2 size={15} /></button>}
             </div>
         </div>
     );
 };
 
-const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, storageKey = 'default', secondaryText }) => {
+const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, storageKey = 'default', secondaryText }) => {
     const listRef = useListRef(null);
-    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove, secondaryText }), [songs, currentSong, onPlay, onAdd, onRemove, secondaryText]);
+    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText }), [songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText]);
     // react-window reads this once when its scroll element is created. Restoring in the parent
     // layout effect can run before the List exposes its element, leaving the list at row zero.
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
@@ -378,7 +385,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         );
     }
     if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header(`播放历史 · ${historySourceLabel}`, records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" secondaryText={historySecondaryText} /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
-    return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} storageKey="play-queue" /></div></div>;
+    return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{playQueue.length ? <TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} onMove={onMoveQueueSong} storageKey="play-queue" /> : <div className="flex h-full flex-col items-center justify-center text-center"><div className="mb-3 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><ListMusic size={24} /></div><span className="text-[13px] font-medium text-white/75">播放队列为空</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">从歌曲列表添加音乐，接下来播放的歌曲会显示在这里</span></div>}</div></div>;
 };
 
 export default PanelLibraryTab;
