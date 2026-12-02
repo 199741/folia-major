@@ -144,14 +144,14 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const selectedProviderPlaylist = providerPlaylists.find(collection => String(collection.id) === selectedPlaylist) ?? null;
     const localSource = currentSong ? getPlaybackSourceRef(currentSong) : null;
     const [historyVersion, setHistoryVersion] = useState(0);
+    const historyProviderId = localSource?.kind === 'online' ? localSource.providerId : activeProvider;
     const records = useMemo(() => {
         if (localSource?.kind === 'local') return recentPlayRecordsOf({ kind: 'local' }).map(record => record.song);
         if (localSource?.kind === 'navidrome') return recentPlayRecordsOf({ kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) }).map(record => record.song);
         if (localSource?.kind === 'stage') return [];
-        const providerId = localSource?.kind === 'online' ? localSource.providerId : activeProvider;
-        const accountId = String(accountState[providerId]?.user?.id ?? '');
-        return providerId ? recentPlayRecordsOf({ kind: 'online', providerId, accountId }).map(record => record.song) : [];
-    }, [accountState, activeProvider, localSource?.kind, localSource?.kind === 'online' ? localSource.providerId : '', historyVersion]);
+        const accountId = String(accountState[historyProviderId]?.user?.id ?? '');
+        return historyProviderId ? recentPlayRecordsOf({ kind: 'online', providerId: historyProviderId, accountId }).map(record => record.song) : [];
+    }, [accountState, historyProviderId, localSource?.kind, historyVersion]);
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
     useEffect(() => {
         if (!isOpen || (page !== 'local' && page !== 'search')) return;
