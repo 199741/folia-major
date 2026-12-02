@@ -13,7 +13,7 @@ import { useSearchSources } from '../app/search/searchSources';
 import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
 import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
 import { getNavidromeConfig } from '../../services/navidromeService';
-import type { SearchSource, SearchKind } from '../../stores/useSearchNavigationStore';
+import type { SearchKind } from '../../stores/useSearchNavigationStore';
 import type { FoliaPlaylistSummary } from '../../types/foliaPlaylist';
 
 type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue';
@@ -61,6 +61,7 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const { t } = useTranslation();
     const query = useSearchNavigationStore(state => state.searchQuery);
     const results = useSearchNavigationStore(state => state.searchResults ?? []);
+    const currentSong = usePlaybackStore(state => state.currentSong);
     const source = useSearchNavigationStore(state => state.searchSourceTab);
     const kind = useSearchNavigationStore(state => state.searchKind);
     const searching = useSearchNavigationStore(state => state.isSearching);
@@ -70,7 +71,6 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const loadMore = useSearchNavigationStore(state => state.loadMoreSearchResults);
     const hasMore = useSearchNavigationStore(state => state.hasMore);
     const loadingMore = useSearchNavigationStore(state => state.isLoadingMore);
-    const accounts = useOnlineProviderAccountStore(state => state.accounts);
     const { sources, activeProviderId } = useSearchSources(localSongs.length > 0);
     const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
     const [kindChoice, setKindChoice] = useState<SearchKind>(kind);
@@ -95,12 +95,12 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             </form>
             <div className="flex min-h-8 shrink-0 items-center gap-1 overflow-x-auto">
                 {sources.map(item => <button key={item} type="button" onClick={() => run(item, kindChoice)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] ${item === selectedSource ? 'bg-white/15 text-white' : 'text-white/45 hover:bg-white/[0.06]'}`}>{item === 'local' ? '本地' : item === 'navidrome' ? 'Navidrome' : item}</button>)}
-                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); run(selectedSource, next); }} className="ml-auto max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-1.5 text-[11px] text-white/65"><option value="song">单曲</option><option value="album">专辑</option><option value="playlist">歌单</option></select>}
+                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); run(selectedSource, next); }} className="ml-auto max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-1.5 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={usePlaybackStore.getState().currentSong} onPlay={onPlay} onAdd={song => setPlayQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
+                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setPlayQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
                     {hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white">{loadingMore ? '加载中…' : '加载更多'}</button>}
                 </div>
             </div>
@@ -120,7 +120,6 @@ const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id:
 );
 
 const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue }) => {
-    const { t } = useTranslation();
     const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
     const playlists = useFoliaPlaylistsStore(state => state.playlists);
