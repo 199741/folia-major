@@ -337,7 +337,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     // 刚换完按钮也再展开一会儿，让人看见换上去的结果。
     // 变成命令面板期间胶囊照常收起或展开，只是看不见：它在面板接手的那一刻就立刻隐去，
     // 收起时透过遮罩看不到它往下缩；面板收回时量的正是它此刻的样子，收回去的宽度就对得上。
-    const showExpanded = currentView === 'player' || isPositioning || hoverExpands || (isTouchRevealed && currentView === 'player') || slotPicker !== null || showSlotSuggestion || slotCustomization.isShowingChange || (canAutoExpand && playerState !== PlayerState.PLAYING && currentView !== 'home' && !isHoverSuppressed);
+    const showExpanded = currentView === 'player' || isPositioning || hoverExpands || slotPicker !== null || showSlotSuggestion || slotCustomization.isShowingChange || (canAutoExpand && playerState !== PlayerState.PLAYING && currentView !== 'home' && !isHoverSuppressed);
     showExpandedRef.current = showExpanded;
 
     // 胶囊的离散状态写进 store（再写到 <html data-capsule>）：挂件、卡片让位、字幕按它摆，不量胶囊。
@@ -414,7 +414,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
         }
         : null;
     // 墙上（首页的资料库墙、Lattice）封面就是定位按钮，原来叠在墙工具按钮上方的那颗紧凑档里不画。
-    const compactLocate = isCompact && currentView !== 'player' ? wallLocate : null;
+    const compactLocate = isCompact ? wallLocate : null;
 
     // 一暂停就浮出：只在播放页、主指针是触屏（或者上一次碰胶囊的是手指）时。只认从播放到暂停那一下，
     // 打开应用、切到播放页时本来就停着的不算。
