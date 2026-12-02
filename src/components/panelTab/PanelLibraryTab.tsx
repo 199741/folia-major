@@ -8,13 +8,13 @@ import { getSizedCoverUrl } from '../../utils/coverUrl';
 import { useFoliaPlaylistsStore, useFavoriteFoliaPlaylist, useFoliaPlaylistContent } from '../../stores/useFoliaPlaylistsStore';
 import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
-import { useSearchNavigationStore, getSearchKinds } from '../../stores/useSearchNavigationStore';
+import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
 import { useSearchSources } from '../app/search/searchSources';
 import { useSearchSourceLabel } from '../app/search/SearchTabs';
 import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
 import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
 import { getNavidromeConfig } from '../../services/navidromeService';
-import type { SearchKind, SearchSource } from '../../stores/useSearchNavigationStore';
+import type { SearchSource } from '../../stores/useSearchNavigationStore';
 import type { FoliaPlaylistSummary } from '../../types/foliaPlaylist';
 
 type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue';
@@ -66,7 +66,6 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const currentSong = usePlaybackStore(state => state.currentSong);
     const setQueue = usePlaybackStore(state => state.setPlayQueue);
     const source = useSearchNavigationStore(state => state.searchSourceTab);
-    const kind = useSearchNavigationStore(state => state.searchKind);
     const searching = useSearchNavigationStore(state => state.isSearching);
     const error = useSearchNavigationStore(state => state.searchError);
     const setQuery = useSearchNavigationStore(state => state.setSearchQuery);
@@ -77,19 +76,17 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const { sources, activeProviderId } = useSearchSources(localSongs.length > 0);
     const sourceLabel = useSearchSourceLabel();
     const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
-    const [kindChoice, setKindChoice] = useState<SearchKind>(kind);
-    const run = (nextSource: SearchSource = selectedSource, nextKind: SearchKind = kindChoice) => {
+    const run = (nextSource: SearchSource = selectedSource) => {
         if (!query.trim() || !nextSource) return;
-        void submit({ query, sourceTab: nextSource, kind: nextKind, deps: { localSongs, t: key => t(key) } });
+        void submit({ query, sourceTab: nextSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
     };
     useEffect(() => {
         if (!source && selectedSource) {
             useSearchNavigationStore.setState({ searchSourceTab: selectedSource });
         }
     }, [selectedSource, source]);
-    useEffect(() => setKindChoice(kind), [kind]);
     const count = useSearchNavigationStore(state => state.resultTotal);
-    const onLoadMore = () => void loadMore({ deps: { localSongs, t: key => t(key) } });
+    const onLoadMore = () => void loadMore({ deps: { localSongs, t: key => String(t(key)) } });
     return (
         <div className="flex h-full min-h-0 flex-col gap-3">
             <form onSubmit={event => { event.preventDefault(); run(); }} className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-3">
@@ -98,10 +95,10 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
                 <button type="submit" disabled={searching || !query.trim()} className="text-xs text-white/55 hover:text-white disabled:opacity-30">{searching ? '搜索中' : '搜索'}</button>
             </form>
             <div className="flex min-h-8 shrink-0 items-center gap-2">
-                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next }); run(next, kindChoice); }} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
+                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next, searchKind: 'song' }); run(next); }} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
                     {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
                 </select>
-                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); useSearchNavigationStore.setState({ searchKind: next }); run(selectedSource, next); }} className="max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-2 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
+
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
