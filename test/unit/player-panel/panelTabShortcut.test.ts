@@ -1,28 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import { resolveCycledPanelTab } from '../../../src/hooks/usePlayerPanelTabShortcut';
 
-// test/unit/player-panel/panelTabShortcut.test.ts
-// Covers forward, reverse, wraparound, and stale-tab recovery for panel keyboard navigation.
-
-const tabs = ['cover', 'controls', 'queue', 'account'] as const;
+// Covers forward, reverse, wraparound, and stale-tab recovery for the six library destinations.
+const tabs = ['local', 'search', 'liked', 'playlists', 'history', 'queue'] as const;
 
 describe('player panel tab shortcut', () => {
     it('cycles forward and wraps to the first tab', () => {
-        expect(resolveCycledPanelTab('controls', [...tabs], 1)).toBe('queue');
-        expect(resolveCycledPanelTab('account', [...tabs], 1)).toBe('cover');
+        expect(resolveCycledPanelTab('search', [...tabs], 1)).toBe('liked');
+        expect(resolveCycledPanelTab('queue', [...tabs], 1)).toBe('local');
     });
 
     it('cycles backward and wraps to the last tab', () => {
-        expect(resolveCycledPanelTab('queue', [...tabs], -1)).toBe('controls');
-        expect(resolveCycledPanelTab('cover', [...tabs], -1)).toBe('account');
+        expect(resolveCycledPanelTab('liked', [...tabs], -1)).toBe('search');
+        expect(resolveCycledPanelTab('local', [...tabs], -1)).toBe('queue');
     });
 
-    it('recovers when a source-specific current tab is no longer available', () => {
-        expect(resolveCycledPanelTab('local', [...tabs], 1)).toBe('cover');
-        expect(resolveCycledPanelTab('local', [...tabs], -1)).toBe('account');
+    it('recovers when the current tab is no longer available', () => {
+        expect(resolveCycledPanelTab('cover' as never, [...tabs], 1)).toBe('local');
+        expect(resolveCycledPanelTab('cover' as never, [...tabs], -1)).toBe('queue');
     });
 
     it('returns null when there are no available tabs', () => {
-        expect(resolveCycledPanelTab('cover', [], 1)).toBeNull();
+        expect(resolveCycledPanelTab('local', [], 1)).toBeNull();
     });
 });
