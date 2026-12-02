@@ -342,6 +342,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 />
             )}
         >
+            <div className="h-[var(--pn-tab-room)] min-h-[260px] w-full">
             <PanelLibraryTab
                 page={currentTab}
                 currentSong={currentSong}
@@ -354,6 +355,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     handleNavigateHome();
                 }}
             />
+            </div>
         </PanelShell>
     );
 };
