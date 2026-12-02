@@ -22,6 +22,9 @@ import type { FoliaPlaylistSummary } from '../../types/foliaPlaylist';
 
 type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue';
 
+// Zustand selectors must return the same snapshot reference while the store is unchanged.
+const EMPTY_SEARCH_RESULTS: SongResult[] = [];
+
 type Props = {
     isOpen: boolean;
     page: PanelPage;
@@ -66,7 +69,7 @@ const TrackRows: React.FC<{ songs: SongResult[]; currentSong: SongResult | null;
 const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult, queue: SongResult[]) => void }> = ({ localSongs, onPlay }) => {
     const { t } = useTranslation();
     const query = useSearchNavigationStore(state => state.searchQuery);
-    const results = useSearchNavigationStore(state => state.searchResults ?? []);
+    const results = useSearchNavigationStore(state => state.searchResults ?? EMPTY_SEARCH_RESULTS);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const setQueue = usePlaybackStore(state => state.setPlayQueue);
     const source = useSearchNavigationStore(state => state.searchSourceTab);
