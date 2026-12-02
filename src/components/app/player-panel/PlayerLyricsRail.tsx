@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
-import type { Line } from '../../types';
+import type { Line } from '../../../types';
 
 type PlayerLyricsRailProps = {
     lines: Line[];
