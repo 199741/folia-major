@@ -96,10 +96,20 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
 
     useEffect(() => {
-        if (songs.length === 0 || initialScrollOffset <= 0) return;
-        const index = Math.min(songs.length - 1, Math.floor(initialScrollOffset / TRACK_ROW_HEIGHT));
-        listRef.current?.scrollToRow({ index, align: 'start', behavior: 'instant' });
-    }, [initialScrollOffset, listRef, songs.length]);
+        if (songs.length === 0) return;
+
+        // When returning to a collection, prefer locating the active track over restoring
+        // the previous browsing offset. This keeps the playing song visible in "Liked".
+        const playingIndex = currentSong
+            ? songs.findIndex(song => song.id === currentSong.id)
+            : -1;
+        const targetIndex = playingIndex >= 0
+            ? playingIndex
+            : Math.min(songs.length - 1, Math.floor(initialScrollOffset / TRACK_ROW_HEIGHT));
+
+        if (playingIndex < 0 && initialScrollOffset <= 0) return;
+        listRef.current?.scrollToRow({ index: targetIndex, align: 'center', behavior: 'instant' });
+    }, [currentSong?.id, initialScrollOffset, listRef, songs]);
 
     return (
         <div className="h-full min-h-0 w-full">
