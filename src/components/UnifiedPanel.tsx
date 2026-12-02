@@ -1,5 +1,5 @@
 import React from 'react';
-import { Disc, Search, Heart, ListMusic, Clock3, Music2 } from 'lucide-react';
+import { Search, Heart, ListMusic, Clock3, Music2 } from 'lucide-react';
 import { locatePlayingSong } from './app/playing-song-locator/playingSongLocator';
 import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
