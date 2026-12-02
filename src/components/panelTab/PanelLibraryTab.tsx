@@ -78,7 +78,10 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
     const run = (nextSource: SearchSource = selectedSource) => {
         if (!query.trim() || !nextSource) return;
-        void submit({ query, sourceTab: nextSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
+        const request = submit({ query, sourceTab: nextSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
+        // The panel owns this search surface; keep the app-level home overlay closed.
+        useSearchNavigationStore.setState({ isSearchOpen: false });
+        void request;
     };
     useEffect(() => {
         if (!source && selectedSource) {
