@@ -365,5 +365,9 @@
   },
   "coven": {
     "config": "dev/coven/config.json"
+  },
+  "allowScripts": {
+    "koffi@3.3.1": true,
+    "protobufjs@7.6.6": true
   }
 }
