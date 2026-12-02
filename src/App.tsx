@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback, useMemo, lazy, Suspense } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
-import { ChevronLeft, Volume2, ListMusic, Palette, SlidersHorizontal } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { loadCachedOrFetchCover } from './services/coverCache';
 import SceneHost from './components/scenes/engine/SceneHost';
 import CommandPalette from './components/command-palette/CommandPalette';
@@ -176,7 +176,7 @@ import { selectAudioSettingsSnapshot, useAudioSettingsStore } from './stores/use
 import { useSettingsModalStore } from './stores/useSettingsModalStore';
 import { audioBands, audioPower, bass, currentTime, lowMid, lyricCurrentTime, mid, spectrum, treble, vocal } from './stores/motionSignals';
 import { useAppChromeStore } from './stores/useAppChromeStore';
-import { setIsPanelOpen, setPanelTab, useAppViewStore } from './stores/useAppViewStore';
+import { useAppViewStore } from './stores/useAppViewStore';
 import { endLoadingToPlay, selectDisplayCoverUrl, selectDisplayDuration, selectDisplayLyrics, selectDisplayPlayerState, selectDisplaySong, selectIsShowingTail, usePlaybackStore } from './stores/usePlaybackStore';
 import { askForSong, showSong } from './components/app/playback/currentSong';
 import { useLibraryStore } from './stores/useLibraryStore';
@@ -2877,42 +2877,6 @@ export default function App() {
 
             {/* Folium `playback.surface`: a source's own picture under the player page, kept for the window's life. */}
             <SurfacePlaybackHost visible={currentView === 'player'} />
-
-            {currentView === 'player' && (
-                <div
-                    data-testid="player-stage-toolbar"
-                    className="fixed top-4 left-[clamp(240px,21vw,334px)] right-[clamp(240px,21vw,334px)] z-[36] flex h-12 items-center justify-between rounded-2xl border border-white/[0.09] bg-[#111014]/65 px-4 text-zinc-200 shadow-[0_12px_36px_rgba(0,0,0,0.22)] backdrop-blur-2xl"
-                >
-                    <div className="flex min-w-0 items-center gap-2 text-[11px] tracking-wide text-zinc-500">
-                        <span className="font-semibold text-zinc-200">Folia</span>
-                        <span className="text-white/20">/</span>
-                        <span>播放工作台</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                        {[
-                            { label: '音量与音效', icon: Volume2, tab: 'controls' as const },
-                            { label: '播放列表', icon: ListMusic, tab: 'queue' as const },
-                            { label: '封面与主题', icon: Palette, tab: 'cover' as const },
-                            { label: '更多设置', icon: SlidersHorizontal, tab: 'account' as const },
-                        ].map(({ label, icon: Icon, tab }) => (
-                            <button
-                                key={tab}
-                                type="button"
-                                title={label}
-                                aria-label={label}
-                                onClick={() => {
-                                    setPanelTab(tab);
-                                    setIsPanelOpen(true);
-                                }}
-                                className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs text-zinc-400 transition-colors hover:bg-white/[0.08] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                            >
-                                <Icon size={14} />
-                                <span className="hidden xl:inline">{label}</span>
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            )}
 
             {/* --- VISUALIZER (Background Layer & Main Click Target) --- */}
             {/* 指针隐藏跟着控制栏的空闲时钟走，不另起一套计时：控件收起时页面上已经没有可点的东西，
