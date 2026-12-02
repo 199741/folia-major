@@ -2,7 +2,6 @@ import React, { useRef } from 'react';
 import { Disc } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SongResult } from '../../../types';
-import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetadata';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { LikeButton, type SongLike } from './LikeButton';
 import { useMeasuredSize } from './useMeasuredSize';
