@@ -101,7 +101,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
             exit={{ ...away, transition: kitTransition('move', reduced) }}
             data-testid="unified-panel-surface"
             data-still={isStill || undefined}
-            className="st-window pointer-events-auto @container hide-scrollbar flex w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overflow-x-hidden rounded-[20px] bg-[var(--pn-glass)] text-[color:var(--st-t1)] shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3] [&[data-still]_*]:transition-none"
+            className="st-window pointer-events-auto @container hide-scrollbar flex h-[calc(100dvh-16px)] w-[320px] max-w-[320px] flex-col overflow-y-auto overflow-x-hidden rounded-xl border border-white/[0.08] bg-[#0b0c0f] text-zinc-100 shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3] [&[data-still]_*]:transition-none"
             style={{
                 ...panelTokens(isDaylight, theme, reduced),
                 '--pn-under': `${underPx}px`,
@@ -111,9 +111,10 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                 '--pn-tab-room': `calc(var(--pn-room) - ${FOLDED_PX + BODY_TOP_PX.gap + BODY_TOP_PX.line + BODY_TOP_PX.under}px)`,
                 // The tab's body shrinks and scrolls first. Only a window too short for the cover
                 // tab's least height makes the surface itself scroll, so the tab row stays in reach.
-                maxHeight,
+                maxHeight: 'calc(100dvh - 16px)',
+                height: 'calc(100dvh - 16px)',
                 padding: PADDING_PX,
-                marginBottom: underPx,
+                marginBottom: 0,
                 // The centre of the handle, at the surface's right end. Docked on the compact capsule the
                 // 40px handle sits 8px in from the capsule's right edge, its centre 38px under the surface.
                 transformOrigin: isDocked
@@ -164,14 +165,14 @@ const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) =
 
     return (
         <motion.div
-            style={{ bottom: bottomBarBottomPx }}
+            style={{ top: 8, bottom: 8 }}
             onUpdate={invalidateLayout}
-            className="absolute right-0 z-[60] flex flex-col items-end pointer-events-none"
+            className="absolute left-0 z-[60] flex flex-col items-start pointer-events-none"
             onClick={(e) => e.stopPropagation()}
         >
             {/* 平移只加在面板这一层：按钮（handle）是 fixed 的兄弟，外层一带 translate 就成了它的定位参照，会被一起带偏。 */}
             <div
-                className={`dock-companion dock-companion--panel-surface ${isDocked ? 'is-docked' : ''} pr-4 md:pr-8`}
+                className={`dock-companion dock-companion--panel-surface ${isDocked ? 'is-docked' : ''} pl-3 pr-2`}
                 // 挂上、取下的平移走完再请 player.layout 量一次面板（CSS 平移不触发它自己的测量）。
                 onTransitionEnd={invalidateLayout}
             >
