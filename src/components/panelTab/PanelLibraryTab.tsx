@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History, ArrowUp, ArrowDown } from 'lucide-react';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
@@ -63,19 +63,24 @@ type TrackRowsProps = {
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
-const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText }: {
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, onDragStart, onDragOver, onDrop, draggingIndex, secondaryText }: {
     index: number;
     style: React.CSSProperties;
     secondaryText?: (song: SongResult, index: number) => string;
     onMove?: (from: number, to: number) => void;
+    onDragStart?: (index: number) => void;
+    onDragOver?: (index: number) => void;
+    onDrop?: (index: number) => void;
+    draggingIndex?: number | null;
 } & TrackRowProps) => {
     const song = songs[index];
     if (!song) return null;
     const cover = coverOf(song);
     const active = currentSong?.id === song.id && currentSong?.name === song.name;
     return (
-        <div style={{ ...style, paddingBottom: 6 }}>
-            <div className={`group flex h-[58px] min-w-0 items-center gap-3 rounded-xl px-2 transition-colors ${active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
+        <div style={{ ...style, paddingBottom: 6 }} onDragOver={event => { if (draggingIndex !== null && draggingIndex !== undefined) { event.preventDefault(); onDragOver?.(index); } }} onDrop={event => { event.preventDefault(); onDrop?.(index); }} onTouchEnd={() => onDrop?.(index)}>
+            <div className={`group flex h-[58px] min-w-0 items-center gap-2 rounded-xl px-2 transition-colors ${draggingIndex === index ? 'bg-sky-500/10 ring-1 ring-sky-400/30 opacity-70' : active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
+                {onMove && <button type="button" draggable onDragStart={() => onDragStart?.(index)} onTouchStart={() => onDragStart?.(index)} aria-label="拖动排序" title="拖动排序" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-white/25 hover:bg-white/10 hover:text-white active:cursor-grabbing"><GripVertical size={16} /></button>}
                 <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                         {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
@@ -100,7 +105,19 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
 
 const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, storageKey = 'default', secondaryText }) => {
     const listRef = useListRef(null);
-    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText }), [songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText]);
+    const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+    const [dropIndex, setDropIndex] = useState<number | null>(null);
+    const finishDrag = (targetIndex: number) => {
+        if (draggingIndex !== null && targetIndex !== draggingIndex) onMove?.(draggingIndex, targetIndex);
+        setDraggingIndex(null);
+        setDropIndex(null);
+    };
+    const rowProps = useMemo(() => ({
+        songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex,
+        onDragStart: (index: number) => setDraggingIndex(index),
+        onDragOver: (index: number) => setDropIndex(index),
+        onDrop: (index: number) => finishDrag(dropIndex ?? index),
+    }), [songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex, dropIndex]);
     // react-window reads this once when its scroll element is created. Restoring in the parent
     // layout effect can run before the List exposes its element, leaving the list at row zero.
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
