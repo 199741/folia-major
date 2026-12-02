@@ -21,8 +21,10 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
     const activeRef = useRef<HTMLButtonElement>(null);
     const visibleLines = useMemo(() => {
         const needle = query.trim().toLocaleLowerCase();
-        if (!needle) return lines;
-        return lines.filter(line => `${line.fullText} ${line.translation ?? ''}`.toLocaleLowerCase().includes(needle));
+        if (!needle) return lines.map((line, originalIndex) => ({ line, originalIndex }));
+        return lines
+            .map((line, originalIndex) => ({ line, originalIndex }))
+            .filter(({ line }) => `${line.fullText} ${line.translation ?? ''}`.toLocaleLowerCase().includes(needle));
     }, [lines, query]);
 
     useEffect(() => {
@@ -33,7 +35,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
         <aside
             aria-label="歌词"
             data-testid="player-lyrics-rail"
-            className={`fixed right-0 top-0 z-[35] flex h-full w-[334px] flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
+            className={`fixed right-0 top-0 z-[35] flex h-full w-[clamp(240px,21vw,334px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
         >
             <header className={`flex h-[72px] shrink-0 items-center justify-between border-b px-5 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
                 <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
@@ -52,8 +54,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                 </label>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-                {visibleLines.length ? visibleLines.map(line => {
-                    const originalIndex = lines.indexOf(line);
+                {visibleLines.length ? visibleLines.map(({ line, originalIndex }) => {
                     const active = originalIndex === currentLineIndex;
                     return (
                         <button
