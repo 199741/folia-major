@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
@@ -345,7 +345,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             </div>
         );
     }
-    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" /> : <div className="py-10 text-center text-xs text-white/35">暂无播放历史</div>}</div></div>;
+    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
     return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} storageKey="play-queue" /></div></div>;
 };
 
