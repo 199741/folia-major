@@ -1,11 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Search } from 'lucide-react';
-import type { Line } from '../../../types';
+import type { Line, Theme } from '../../../types';
 
 type PlayerLyricsRailProps = {
     lines: Line[];
     currentLineIndex: number;
     onSeek?: (timeSeconds: number) => void;
+    theme: Theme;
+    isDaylight: boolean;
 };
 
 const formatTime = (seconds: number) => {
@@ -14,7 +16,7 @@ const formatTime = (seconds: number) => {
 };
 
 /** Fixed lyric column for the reference player workspace. It reads the same timed lines as the visualizer. */
-const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek }) => {
+const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek, theme, isDaylight }) => {
     const [query, setQuery] = useState('');
     const activeRef = useRef<HTMLButtonElement>(null);
     const visibleLines = useMemo(() => {
@@ -31,21 +33,21 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
         <aside
             aria-label="歌词"
             data-testid="player-lyrics-rail"
-            className="fixed right-0 top-0 z-[35] flex h-full w-[334px] flex-col border-l border-white/[0.08] bg-[#0b0c0f] text-zinc-100"
+            className={`fixed right-0 top-0 z-[35] flex h-full w-[334px] flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
         >
-            <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.07] px-5">
+            <header className={`flex h-[72px] shrink-0 items-center justify-between border-b px-5 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
                 <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
                 <span className="text-xs text-zinc-500">{lines.length} 行</span>
             </header>
-            <div className="shrink-0 border-b border-white/[0.06] p-3">
-                <label className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 text-zinc-500">
+            <div className={`shrink-0 border-b p-3 ${isDaylight ? "border-black/[0.07]" : "border-white/[0.06]"}`}>
+                <label className={`flex h-9 items-center gap-2 rounded-lg border px-3 ${isDaylight ? "border-black/[0.08] bg-black/[0.035] text-zinc-500" : "border-white/[0.08] bg-white/[0.035] text-zinc-500"}`}>
                     <Search size={14} />
                     <input
                         value={query}
                         onChange={event => setQuery(event.target.value)}
                         placeholder="搜索歌词"
                         aria-label="搜索歌词"
-                        className="min-w-0 flex-1 bg-transparent text-xs text-zinc-200 outline-none placeholder:text-zinc-600"
+                        className={`min-w-0 flex-1 bg-transparent text-xs outline-none placeholder:text-zinc-500 ${isDaylight ? "text-zinc-800" : "text-zinc-200"}`}
                     />
                 </label>
             </div>
@@ -60,12 +62,14 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                             type="button"
                             onClick={() => onSeek?.(line.startTime)}
                             className={`mb-1 block w-full rounded-xl px-3 py-3 text-left transition-colors ${active
-                                ? 'bg-white/[0.10] text-white'
-                                : 'text-zinc-400 hover:bg-white/[0.045] hover:text-zinc-200'}`}
+                                ? (isDaylight ? 'text-zinc-900' : 'bg-white/[0.10] text-white')
+                                : (isDaylight ? 'text-zinc-600 hover:bg-black/[0.04] hover:text-zinc-900' : 'text-zinc-400 hover:bg-white/[0.045] hover:text-zinc-200')}`}
+                            style={active ? { backgroundColor: `color-mix(in srgb, ${theme.accentColor} 14%, transparent)` } : undefined}
                             aria-current={active ? 'true' : undefined}
                         >
                             <span className="mb-1 block text-[10px] tabular-nums text-zinc-600">{formatTime(line.startTime)}</span>
-                            <span className={`block text-[13px] leading-[1.65] ${active ? 'font-semibold' : ''}`}>{line.fullText}</span>
+                            <span className={`block text-[13px] leading-[1.65] ${active ? 'font-semibold' : ''}`}
+                                style={active ? { color: theme.accentColor } : undefined}>{line.fullText}</span>
                             {line.translation && <span className="mt-1 block text-[11px] leading-relaxed text-zinc-500">{line.translation}</span>}
                         </button>
                     );
