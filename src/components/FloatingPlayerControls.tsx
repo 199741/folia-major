@@ -722,7 +722,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                         : currentView === 'home'
                             ? 'max-w-[calc(100vw-120px)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
                             : currentView === 'player'
-                            ? 'max-w-[min(calc(100vw-672px),52rem)] px-4'
+                            ? 'max-w-[min(calc(100vw-668px),930px)] px-4'
                             : 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] px-4'}`}
                 style={{ bottom: bottomBarBottomPx }}
                 onUpdate={invalidateLayout}
