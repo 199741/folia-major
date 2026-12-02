@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Clock3, Heart, FolderMusic } from 'lucide-react';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, FolderMusic } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
