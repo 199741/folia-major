@@ -2901,6 +2901,8 @@ export default function App() {
                     lines={visualizerRendererModel.lines}
                     currentLineIndex={visualizerRendererModel.currentLineIndex}
                     onSeek={visualizerRendererModel.onLyricLineSeek}
+                    theme={theme}
+                    isDaylight={isDaylight}
                 />
             )}
 
