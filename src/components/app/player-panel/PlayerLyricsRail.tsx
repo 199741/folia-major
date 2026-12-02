@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, SlidersHorizontal } from 'lucide-react';
+import { Search } from 'lucide-react';
 import type { Line } from '../../../types';
 
 type PlayerLyricsRailProps = {
@@ -47,7 +47,6 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                         aria-label="搜索歌词"
                         className="min-w-0 flex-1 bg-transparent text-xs text-zinc-200 outline-none placeholder:text-zinc-600"
                     />
-                    <SlidersHorizontal size={13} />
                 </label>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
