@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, FolderMusic } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
+import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
 import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
 import { useFoliaPlaylistsStore, useFavoriteFoliaPlaylist, useFoliaPlaylistContent } from '../../stores/useFoliaPlaylistsStore';
@@ -126,6 +127,7 @@ const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id:
 
 const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
     const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
+    const localSongResults = useMemo(() => buildLocalQueue(localSongs, undefined, undefined, LIST_ROW_COVER_SIZE), [localSongs]);
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
     const [providerLikedSongs, setProviderLikedSongs] = useState<SongResult[]>([]);
     const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
@@ -201,7 +203,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
     const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' && <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button>}</div>;
     if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
-    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongs.length ? <TrackRows songs={localSongs as unknown as SongResult[]} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-center text-xs text-white/40"><FolderMusic size={26} /><span>还没有导入本地音乐</span><div className="flex gap-2"><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入歌曲</button><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入文件夹</button></div><span className="max-w-[230px] text-[10px] leading-relaxed">导入操作将在首页本地音乐页继续</span></div>}</div></div>;
+    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="flex h-full flex-col items-center justify-center gap-3 px-3 text-center text-xs text-white/40"><FolderMusic size={26} /><span>还没有导入本地音乐</span><div className="flex gap-2"><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入歌曲</button><button type="button" onClick={onOpenLocalLibrary} className="rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-[11px] text-white/70 hover:bg-white/10">导入文件夹</button></div><span className="max-w-[230px] text-[10px] leading-relaxed">导入操作将在首页本地音乐页继续</span></div>}</div></div>;
     if (page === 'liked') { const likedSongs = providerLikedSongs.length ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', providerAccount?.likedSongIds.length || favorite?.entryCount || likedSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">{favoriteContent.isLoaded ? '还没有喜欢的歌曲' : '正在读取收藏…'}</div>}</div></div>; }
     if (page === 'playlists') {
         const localPlaylists = playlists.filter(item => !item.isFavorite);
