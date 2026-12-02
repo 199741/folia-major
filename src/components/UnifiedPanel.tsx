@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
 import type { LibraryAccountController } from '../library/core/account/account.contract';
 import PanelLibraryTab from './panelTab/PanelLibraryTab';
-import { setPlayQueue } from '../stores/usePlaybackStore';
+import { usePlaybackStore } from '../stores/usePlaybackStore';
 import PanelHandle from './panelTab/shell/PanelHandle';
 import PanelShell from './panelTab/shell/PanelShell';
 import SongActions from './panelTab/shell/SongActions';
@@ -288,7 +288,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     currentSong={currentSong}
                     coverUrl={coverUrl}
                     like={like}
-                    onShowCover={() => onTabChange('cover')}
+                    onShowCover={() => onTabChange('local')}
                 >
                     <SongCredits
                         currentSong={currentSong}
@@ -347,7 +347,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 playQueue={playQueue}
                 onPlaySong={onPlaySong}
                 onRemoveQueueSong={onRemoveSong}
-                onClearQueue={() => setPlayQueue([])}
+                onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
             />
         </PanelShell>
     );
