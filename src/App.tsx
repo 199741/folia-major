@@ -2893,15 +2893,16 @@ export default function App() {
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
                     {shouldMountVisualizer && <SceneHost {...visualizerRendererModel} songThemePair={songThemePair} animateStyleSwitch />}
-                    {currentView === 'player' && (
-                        <PlayerLyricsRail
-                            lines={visualizerRendererModel.lines}
-                            currentLineIndex={visualizerRendererModel.currentLineIndex}
-                            onSeek={visualizerRendererModel.onLyricLineSeek}
-                        />
-                    )}
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
+
+            {currentView === 'player' && (
+                <PlayerLyricsRail
+                    lines={visualizerRendererModel.lines}
+                    currentLineIndex={visualizerRendererModel.currentLineIndex}
+                    onSeek={visualizerRendererModel.onLyricLineSeek}
+                />
+            )}
 
             <StageSessionEmptyState
                 stageSource={stageSource}
