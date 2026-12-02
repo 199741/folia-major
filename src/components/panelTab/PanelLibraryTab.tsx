@@ -95,11 +95,16 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     // layout effect can run before the List exposes its element, leaving the list at row zero.
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
 
+    useEffect(() => {
+        if (songs.length === 0 || initialScrollOffset <= 0) return;
+        const index = Math.min(songs.length - 1, Math.floor(initialScrollOffset / TRACK_ROW_HEIGHT));
+        listRef.current?.scrollToRow({ index, align: 'start', behavior: 'instant' });
+    }, [initialScrollOffset, listRef, songs.length]);
+
     return (
         <div className="h-full min-h-0 w-full">
             <List
                 listRef={listRef}
-                defaultScrollOffset={initialScrollOffset}
                 rowCount={songs.length}
                 rowHeight={TRACK_ROW_HEIGHT}
                 rowComponent={TrackRow as any}
