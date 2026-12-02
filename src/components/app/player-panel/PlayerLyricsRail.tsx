@@ -52,7 +52,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                 </label>
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
-                {visibleLines.length ? visibleLines.map((line, index) => {
+                {visibleLines.length ? visibleLines.map(line => {
                     const originalIndex = lines.indexOf(line);
                     const active = originalIndex === currentLineIndex;
                     return (
