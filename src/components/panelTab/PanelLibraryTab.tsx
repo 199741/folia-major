@@ -85,6 +85,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
                         <span className="mt-0.5 block truncate text-[11px] text-white/45">{secondaryText?.(song, index) || getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
                     </span>
                     {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
+                    {!active && onMove && index === 0 && <span className="shrink-0 rounded-md bg-sky-500/10 px-2 py-1 text-[10px] text-sky-300/80">下一首</span>}
                 </button>
                 {onAdd && <button type="button" aria-label="添加到队列" title="添加到队列" onClick={() => onAdd(song)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"><Plus size={16} /></button>}
                 {onMove && <span className="flex shrink-0 items-center">
