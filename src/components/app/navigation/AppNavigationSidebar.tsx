@@ -54,7 +54,7 @@ export default function AppNavigationSidebar({
 
             <nav className="flex w-full flex-1 flex-col items-center gap-2 px-2">
                 {items.map(item => {
-                    const active = currentView === item.id || (item.id === 'player' && currentView === 'lattice');
+                    const active = currentView === item.id || (item.id === 'queue' && currentView === 'lattice');
                     const Icon = item.icon;
                     return (
                         <button
