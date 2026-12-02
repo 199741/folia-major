@@ -16,6 +16,7 @@ import AppShell from './components/app/AppShell';
 import AppNavigationSidebar from './components/app/navigation/AppNavigationSidebar';
 import Home from './components/app/Home';
 import PlayerPanel from './components/app/PlayerPanel';
+import PlayerLibrarySidebar from './components/app/player-panel/PlayerLibrarySidebar';
 import PlayerLyricsRail from './components/app/player-panel/PlayerLyricsRail';
 import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
@@ -754,14 +755,6 @@ export default function App() {
             setIsPanelOpen(false);
         }
     }, [currentView, isPanelOpen]);
-
-    // The player workspace opens directly into its queue column; users can still close it manually.
-    useEffect(() => {
-        if (currentView === 'player') {
-            setPanelTab('queue');
-            setIsPanelOpen(true);
-        }
-    }, [currentView, setIsPanelOpen, setPanelTab]);
 
     useEffect(() => {
         if (isPanelOpen) {
@@ -2944,6 +2937,22 @@ export default function App() {
             {/* 思索教程。常驻的只有悬停探测和提示胶囊；教程层自己走 React.lazy，
                 animejs 不进 bootstrap chunk。 */}
             <PonderHost theme={theme} isDaylight={isDaylight} />
+
+            {currentView === 'player' && (
+                <PlayerLibrarySidebar
+                    currentSong={playerPanelModel.panelProps.playback.currentSong}
+                    coverUrl={playerPanelModel.panelProps.playback.coverUrl}
+                    playQueue={playerPanelModel.panelProps.queue.playQueue}
+                    onPlaySong={playerPanelModel.panelProps.queue.onPlaySong}
+                    onRemoveQueueSong={playerPanelModel.panelProps.queue.onRemoveSong}
+                    onClearQueue={() => setPlayQueue([])}
+                    onOpenLocalLibrary={() => {
+                        useSearchNavigationStore.getState().setHomeViewTab('local');
+                        navigateToHome();
+                    }}
+                    isDaylight={isDaylight}
+                />
+            )}
 
             {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <PlayerPanel model={playerPanelModel} />
