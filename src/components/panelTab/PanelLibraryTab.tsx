@@ -13,8 +13,8 @@ import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
 import { useSearchSources } from '../app/search/searchSources';
 import { useSearchSourceLabel } from '../app/search/SearchTabs';
-import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
-import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
+import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount, forgetPlays, type PlayScope } from '../app/home/explore/recentPlays';
+import { getPlaybackSourceRef, getPlaybackSongKey } from '../../utils/appPlaybackGuards';
 import { getNavidromeConfig } from '../../services/navidromeService';
 import { omni } from '../../services/onlineMusic/omni';
 import type { OmniCollection } from '../../types/onlineMusic';
@@ -226,6 +226,17 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         return historyProviderId ? recentPlayRecordsOf({ kind: 'online', providerId: historyProviderId, accountId }) : [];
     }, [accountState, historyProviderId, localSource?.kind, historyVersion]);
     const records = useMemo(() => historyRecords.map(record => record.song), [historyRecords]);
+    const historyScope = useMemo<PlayScope | null>(() => {
+        if (localSource?.kind === 'local') return { kind: 'local' };
+        if (localSource?.kind === 'navidrome') return { kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) };
+        if (localSource?.kind === 'stage') return null;
+        if (!historyProviderId) return null;
+        return {
+            kind: 'online',
+            providerId: historyProviderId,
+            accountId: String(accountState[historyProviderId]?.user?.id ?? ''),
+        };
+    }, [accountState, historyProviderId, localSource?.kind]);
     const historySecondaryText = useMemo(() => (song: SongResult, index: number) => {
         const record = historyRecords[index];
         if (!record) return getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家';
@@ -318,7 +329,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     }, [activeProvider, providerAccount?.likedSongIds, providerAccount?.status]);
     const setQueue = usePlaybackStore(state => state.setPlayQueue);
     const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
-    const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' && <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button>}</div>;
+    const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' ? <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button> : page === 'history' && records.length > 0 && historyScope ? <button type="button" onClick={() => { if (window.confirm('确定清空当前音源的播放历史吗？')) forgetPlays([historyScope], records.map(getPlaybackSongKey)); }} className="text-white/40 transition-colors hover:text-red-300">清空历史</button> : null}</div>;
     if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
     if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="local-library" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div><span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span><span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">导入操作将在首页本地音乐页继续</span><button type="button" onClick={onOpenLocalLibrary} className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] px-4 py-2.5 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/[0.12]">打开本地音乐管理</button></div>}</div></div>;
     if (page === 'liked') { const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated'); const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', likedCount)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`} /> : <div className="py-10 text-center text-xs text-white/35">{isProviderLikedLoading || !favoriteContent.isLoaded ? '正在读取收藏…' : '还没有喜欢的歌曲'}</div>}</div></div>; }
