@@ -1,13 +1,13 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Clock3, Heart, FolderMusic } from 'lucide-react';
-import type { SongResult, LocalSong, UnifiedSong } from '../../types';
+import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
 import { useFoliaPlaylistsStore, useFavoriteFoliaPlaylist, useFoliaPlaylistContent } from '../../stores/useFoliaPlaylistsStore';
 import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
-import { usePlaybackStore, setPlayQueue } from '../../stores/usePlaybackStore';
+import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useSearchNavigationStore, getSearchKinds } from '../../stores/useSearchNavigationStore';
 import { useSearchSources } from '../app/search/searchSources';
 import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
@@ -62,6 +62,7 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const query = useSearchNavigationStore(state => state.searchQuery);
     const results = useSearchNavigationStore(state => state.searchResults ?? []);
     const currentSong = usePlaybackStore(state => state.currentSong);
+    const setQueue = usePlaybackStore(state => state.setPlayQueue);
     const source = useSearchNavigationStore(state => state.searchSourceTab);
     const kind = useSearchNavigationStore(state => state.searchKind);
     const searching = useSearchNavigationStore(state => state.isSearching);
@@ -100,7 +101,7 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setPlayQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
+                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
                     {hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white">{loadingMore ? '加载中…' : '加载更多'}</button>}
                 </div>
             </div>
@@ -139,7 +140,8 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
     useEffect(() => { void getLocalSongs().then(songs => setLocalSongs(songs)); }, []);
     useEffect(() => { void refreshPlaylists(); }, [refreshPlaylists]);
-    const queueAdd = (song: SongResult) => setPlayQueue(queue => [...queue, song]);
+    const setQueue = usePlaybackStore(state => state.setPlayQueue);
+    const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
     const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' && <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button>}</div>;
     if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
     if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongs.length ? <TrackRows songs={localSongs as unknown as SongResult[]} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="flex h-full flex-col items-center justify-center gap-3 text-center text-xs text-white/40"><FolderMusic size={26} /><span>还没有导入本地音乐</span><span className="text-[11px]">请前往首页本地音乐页导入歌曲或文件夹</span></div>}</div></div>;
