@@ -49,7 +49,7 @@ export const playbackCommands: CommandPaletteCommand[] = [
     createReplayGainCommand('auto', 'ReplayGain: Smart balance', 'Measure each song’s loudness and turn the loud ones down to match', ['volume balance', 'loudness normalization', 'replaygain auto', '智能平衡', '音量平衡', '响度平衡']),
     {
         id: 'playback-equalizer',
-        // It opens the controls panel tab to reach the equalizer, so it needs the player surface.
+        // Opens the equalizer directly from the player surface.
         scope: 'player-surface',
         executeShortcut: 'e',
         group: 'playback',
@@ -57,8 +57,6 @@ export const playbackCommands: CommandPaletteCommand[] = [
         description: 'Open the equalizer and effect chain',
         keywords: ['equalizer', 'audio equalizer', 'eq', '10 band eq', 'effect chain', '均衡器', '音频均衡器', '十段均衡器', '音效', '效果器', 'jhh', 'ypjhh'],
         execute: (_input, context) => {
-            context.panel.setPanelTab('controls');
-            context.panel.setIsPanelOpen(true);
             context.playback.openAudioEqualizer();
             return true;
         },
