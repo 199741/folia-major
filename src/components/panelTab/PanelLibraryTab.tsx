@@ -22,6 +22,7 @@ import type { FoliaPlaylistSummary } from '../../types/foliaPlaylist';
 type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue';
 
 type Props = {
+    isOpen: boolean;
     page: PanelPage;
     currentSong: SongResult | null;
     playQueue: SongResult[];
@@ -123,7 +124,7 @@ const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id:
     </div>
 );
 
-const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
+const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
     const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
     const [providerLikedSongs, setProviderLikedSongs] = useState<SongResult[]>([]);
@@ -147,8 +148,20 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
         return activeProvider ? recentPlayRecordsOf({ kind: 'online', providerId: activeProvider, accountId }).map(record => record.song) : [];
     }, [accountState, activeProvider, localSource?.kind, historyVersion]);
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
-    useEffect(() => { void getLocalSongs().then(songs => setLocalSongs(songs)); }, []);
-    useEffect(() => { void refreshPlaylists(); }, [refreshPlaylists]);
+    useEffect(() => {
+        if (!isOpen || (page !== 'local' && page !== 'search')) return;
+        let alive = true;
+        void getLocalSongs().then(songs => {
+            if (alive) setLocalSongs(songs);
+        });
+        return () => { alive = false; };
+    }, [isOpen, page]);
+    useEffect(() => {
+        if (isOpen) void refreshPlaylists();
+    }, [isOpen, refreshPlaylists]);
+    useEffect(() => {
+        if (isOpen && page === 'history') setHistoryVersion(version => version + 1);
+    }, [isOpen, page]);
     useEffect(() => {
         let alive = true;
         if (!selectedProviderPlaylist) {
