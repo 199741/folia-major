@@ -6,6 +6,10 @@ import { getProviderSongMetadata } from '../../../services/onlineMusic/songMetad
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
 import { LikeButton, type SongLike } from './LikeButton';
 import { useMeasuredSize } from './useMeasuredSize';
+import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
+import { omni } from '../../../services/onlineMusic/omni';
+import { useOnlineProviderAccountStore } from '../../../stores/useOnlineProviderAccountStore';
+import { usePlaybackStore } from '../../../stores/usePlaybackStore';
 
 // src/components/panelTab/shell/SongHeader.tsx
 // The playing song at the top of the panel. On the cover tab it is the large cover with what the
@@ -36,7 +40,13 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
     const { t } = useTranslation();
     const underRef = useRef<HTMLDivElement>(null);
     const under = useMeasuredSize(underRef);
-    const artists = (currentSong ? getProviderSongMetadata(currentSong).artists : []).map(artist => artist.name).join(' / ');
+    const source = currentSong ? getPlaybackSourceRef(currentSong) : null;
+    const queueCount = usePlaybackStore(state => state.playQueue.length);
+    const accounts = useOnlineProviderAccountStore(state => state.accounts);
+    const sourceLabel = source?.kind === 'online' ? omni.getProviderLabel(source.providerId)
+        : source?.kind === 'navidrome' ? 'Navidrome'
+            : source?.kind === 'local' ? '本地音乐' : '播放器';
+    const isConnected = source?.kind === 'online' && accounts[source.providerId]?.status === 'authenticated';
     // The large cover is a square as wide as the panel's inside (100cqw), and lower where the
     // window leaves less: --pn-room is the height PanelShell can give this header.
     const underPx = COVER_GAP_PX + under.height;
@@ -45,7 +55,7 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
     return (
         <header
             className="st-t-unfold relative shrink-0 overflow-hidden transition-[height]"
-            style={{ height: isBig ? `calc(${coverHeight} + ${underPx}px)` : FOLDED_PX }}
+            style={{ height: isBig ? `calc(${coverHeight} + ${underPx}px)` : FOLDED_PX + 30 }}
         >
             {/* The cover is where the lessons about this panel's song buttons point (data-ponder-panel-artwork). */}
             <div
@@ -71,8 +81,15 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
                 className={`st-page-in st-t-move absolute left-[60px] right-11 top-[5px] flex flex-col text-left transition-[opacity,translate] ${isBig ? '-translate-y-1 opacity-0' : ''}`}
             >
                 <span className="truncate text-sm font-semibold leading-5">{currentSong?.name || t('ui.noTrack')}</span>
-                <span className="truncate text-xs leading-[18px] text-[color:var(--st-t2)]">{artists}</span>
+                <span className="truncate text-xs leading-[18px] text-[color:var(--st-t2)]">{sourceLabel} · 队列 {queueCount} 首</span>
             </button>
+            {!isBig && currentSong && (
+                <div className="absolute inset-x-0 bottom-0 flex h-7 items-center gap-2 text-[11px]">
+                    <span className="shrink-0 text-[color:var(--st-t3)]">正在播放</span>
+                    <span className="min-w-0 flex-1 truncate text-[color:var(--st-t1)]">{currentSong.name}</span>
+                    <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] ${isConnected ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.06] text-[color:var(--st-t3)]'}`}>{isConnected ? '已连接' : sourceLabel}</span>
+                </div>
+            )}
             <LikeButton
                 like={like}
                 className={`st-t-move absolute right-0 top-2 transition-[opacity,translate,visibility] ${isBig ? 'invisible -translate-y-1 opacity-0' : ''}`}
