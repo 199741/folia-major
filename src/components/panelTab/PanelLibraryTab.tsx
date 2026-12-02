@@ -205,7 +205,7 @@ const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id:
     </div>
 );
 
-const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
+const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue, onPlaySong, onRemoveQueueSong, onMoveQueueSong, onClearQueue, onOpenLocalLibrary }) => {
     const [localSongs, setLocalSongs] = useState<LocalSong[]>([]);
     const localSongResults = useMemo(() => buildLocalQueue(localSongs, undefined, undefined, LIST_ROW_COVER_SIZE), [localSongs]);
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
