@@ -98,10 +98,10 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
                 <button type="submit" disabled={searching || !query.trim()} className="text-xs text-white/55 hover:text-white disabled:opacity-30">{searching ? '搜索中' : '搜索'}</button>
             </form>
             <div className="flex min-h-8 shrink-0 items-center gap-2">
-                <select aria-label="搜索音源" value={selectedSource} onChange={event => run(event.target.value as SearchSource, kindChoice)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
+                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next }); run(next, kindChoice); }} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
                     {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
                 </select>
-                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); run(selectedSource, next); }} className="max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-2 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
+                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); useSearchNavigationStore.setState({ searchKind: next }); run(selectedSource, next); }} className="max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-2 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
@@ -140,8 +140,8 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
         if (localSource?.kind === 'navidrome') return recentPlayRecordsOf({ kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) }).map(record => record.song);
         const accountId = String(accountState[activeProvider]?.user?.id ?? '');
         return activeProvider ? recentPlayRecordsOf({ kind: 'online', providerId: activeProvider, accountId }).map(record => record.song) : [];
-    }, [accountState, activeProvider, localSource?.kind]);
-    const [, setHistoryVersion] = useState(0);
+    }, [accountState, activeProvider, localSource?.kind, historyVersion]);
+    const [historyVersion, setHistoryVersion] = useState(0);
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
     useEffect(() => { void getLocalSongs().then(songs => setLocalSongs(songs)); }, []);
     useEffect(() => { void refreshPlaylists(); }, [refreshPlaylists]);
