@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
@@ -95,13 +95,16 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     // layout effect can run before the List exposes its element, leaving the list at row zero.
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
 
-    useEffect(() => {
-        if (songs.length === 0) return;
+    const hasRestoredInitialPosition = useRef(false);
 
-        // When returning to a collection, prefer locating the active track over restoring
-        // the previous browsing offset. This keeps the playing song visible in "Liked".
+    useEffect(() => {
+        // Restore once when this collection first has data. Do not react to later playback
+        // changes or song-array updates: after the initial restore, manual scrolling wins.
+        if (hasRestoredInitialPosition.current || songs.length === 0) return;
+        hasRestoredInitialPosition.current = true;
+
         const playingIndex = currentSong
-            ? songs.findIndex(song => song.id === currentSong.id)
+            ? songs.findIndex(song => song.id === currentSong.id && song.name === currentSong.name)
             : -1;
         const targetIndex = playingIndex >= 0
             ? playingIndex
@@ -109,7 +112,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
 
         if (playingIndex < 0 && initialScrollOffset <= 0) return;
         listRef.current?.scrollToRow({ index: targetIndex, align: 'center', behavior: 'instant' });
-    }, [currentSong?.id, initialScrollOffset, listRef, songs]);
+    }, [currentSong, initialScrollOffset, listRef, songs]);
 
     return (
         <div className="h-full min-h-0 w-full">
