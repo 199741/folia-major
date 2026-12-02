@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { List } from 'react-window';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
@@ -26,6 +26,11 @@ type PanelPage = 'local' | 'search' | 'liked' | 'playlists' | 'history' | 'queue
 // Zustand selectors must return the same snapshot reference while the store is unchanged.
 const EMPTY_SEARCH_RESULTS: SongResult[] = [];
 
+// Keep list position and resolved liked tracks outside the tab component so tab switches and
+// playback-driven renders do not throw away the user's place or repeat provider detail requests.
+const trackListScrollPositions = new Map<string, number>();
+const providerLikedSongsCache = new Map<string, { signature: string; songs: SongResult[] }>();
+
 type Props = {
     isOpen: boolean;
     page: PanelPage;
@@ -50,9 +55,10 @@ type TrackRowsProps = {
     onPlay: (song: SongResult, songs: SongResult[]) => void;
     onAdd?: (song: SongResult) => void;
     onRemove?: (index: number) => void;
+    storageKey?: string;
 };
 
-type TrackRowProps = TrackRowsProps;
+type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
 const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }: {
     index: number;
@@ -82,11 +88,28 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }:
     );
 };
 
-const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove }) => {
+const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, storageKey = 'default' }) => {
+    const listRef = useListRef(null);
     const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove }), [songs, currentSong, onPlay, onAdd, onRemove]);
+
+    // Restore only on mount / when this list represents a different collection. Playback updates
+    // change rowProps, not the scroll position.
+    useLayoutEffect(() => {
+        const element = listRef.current?.element;
+        const savedPosition = trackListScrollPositions.get(storageKey) ?? 0;
+        if (element && Math.abs(element.scrollTop - savedPosition) > 1) {
+            element.scrollTop = savedPosition;
+        }
+        return () => {
+            const currentElement = listRef.current?.element;
+            if (currentElement) trackListScrollPositions.set(storageKey, currentElement.scrollTop);
+        };
+    }, [listRef, storageKey]);
+
     return (
         <div className="h-full min-h-0 w-full">
             <List
+                listRef={listRef}
                 rowCount={songs.length}
                 rowHeight={TRACK_ROW_HEIGHT}
                 rowComponent={TrackRow as any}
@@ -94,6 +117,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
                 overscanCount={6}
                 className="custom-scrollbar"
                 style={{ height: '100%', width: '100%' }}
+                onScroll={event => trackListScrollPositions.set(storageKey, event.currentTarget.scrollTop)}
             />
         </div>
     );
@@ -142,7 +166,7 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
+                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} storageKey="search-results" /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
                     {hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white">{loadingMore ? '加载中…' : '加载更多'}</button>}
                 </div>
             </div>
@@ -225,8 +249,15 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     useEffect(() => {
         let alive = true;
         const ids = providerAccount?.likedSongIds ?? [];
+        const signature = JSON.stringify(ids);
+        const cached = activeProvider ? providerLikedSongsCache.get(activeProvider) : undefined;
         if (!activeProvider || ids.length === 0 || providerAccount?.status !== 'authenticated') {
             setProviderLikedSongs([]);
+            setIsProviderLikedLoading(false);
+            return () => { alive = false; };
+        }
+        if (cached?.signature === signature) {
+            setProviderLikedSongs(cached.songs);
             setIsProviderLikedLoading(false);
             return () => { alive = false; };
         }
@@ -243,6 +274,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                 try {
                     const details = await omni.getSongDetails(activeProvider, batch);
                     loaded.push(...details.flatMap(detail => detail.status === 'found' ? [detail.song as SongResult] : []));
+                    providerLikedSongsCache.set(activeProvider, { signature, songs: [...loaded] });
                     if (alive) setProviderLikedSongs([...loaded]);
                 } catch (error) {
                     console.warn('[PlayerPanel] Failed to read provider liked-song batch:', {
@@ -262,8 +294,8 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
     const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' && <button type="button" onClick={onClearQueue} className="text-white/40 hover:text-white">清空</button>}</div>;
     if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
-    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div><span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span><span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">导入操作将在首页本地音乐页继续</span><button type="button" onClick={onOpenLocalLibrary} className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] px-4 py-2.5 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/[0.12]">打开本地音乐管理</button></div>}</div></div>;
-    if (page === 'liked') { const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated'); const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', likedCount)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">{isProviderLikedLoading || !favoriteContent.isLoaded ? '正在读取收藏…' : '还没有喜欢的歌曲'}</div>}</div></div>; }
+    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="local-library" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div><span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span><span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">导入操作将在首页本地音乐页继续</span><button type="button" onClick={onOpenLocalLibrary} className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] px-4 py-2.5 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/[0.12]">打开本地音乐管理</button></div>}</div></div>;
+    if (page === 'liked') { const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated'); const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', likedCount)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`} /> : <div className="py-10 text-center text-xs text-white/35">{isProviderLikedLoading || !favoriteContent.isLoaded ? '正在读取收藏…' : '还没有喜欢的歌曲'}</div>}</div></div>; }
     if (page === 'playlists') {
         const localPlaylists = playlists.filter(item => !item.isFavorite);
         const selectedLocalPlaylist = localPlaylists.find(item => item.id === selectedPlaylist) ?? null;
@@ -279,8 +311,8 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                                 <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{selectedProviderPlaylist?.name || selectedLocalPlaylist?.name || '歌单'}</span><span className="mt-1 block text-[11px] text-white/40">{selectedProviderPlaylist ? '在线歌单' : '本地歌单'}</span></span>
                             </div>
                             {selectedProviderPlaylist
-                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
-                                : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
+                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`provider-playlist:${selectedPlaylist}`} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
+                                : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`folia-playlist:${selectedPlaylist}`} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
                         </>
                     ) : (
                         <div className="space-y-4">
@@ -299,8 +331,8 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             </div>
         );
     }
-    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">暂无播放历史</div>}</div></div>;
-    return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} /></div></div>;
+    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" /> : <div className="py-10 text-center text-xs text-white/35">暂无播放历史</div>}</div></div>;
+    return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} storageKey="play-queue" /></div></div>;
 };
 
 export default PanelLibraryTab;
