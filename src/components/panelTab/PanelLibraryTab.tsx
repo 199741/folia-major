@@ -56,13 +56,15 @@ type TrackRowsProps = {
     onAdd?: (song: SongResult) => void;
     onRemove?: (index: number) => void;
     storageKey?: string;
+    secondaryText?: (song: SongResult, index: number) => string;
 };
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
-const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }: {
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, secondaryText }: {
     index: number;
     style: React.CSSProperties;
+    secondaryText?: (song: SongResult, index: number) => string;
 } & TrackRowProps) => {
     const song = songs[index];
     if (!song) return null;
@@ -77,7 +79,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }:
                     </span>
                     <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-medium">{song.name}</span>
-                        <span className="mt-0.5 block truncate text-[11px] text-white/45">{getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-white/45">{secondaryText?.(song, index) || getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
                     </span>
                     {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
                 </button>
@@ -88,9 +90,9 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }:
     );
 };
 
-const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, storageKey = 'default' }) => {
+const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, storageKey = 'default', secondaryText }) => {
     const listRef = useListRef(null);
-    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove }), [songs, currentSong, onPlay, onAdd, onRemove]);
+    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove, secondaryText }), [songs, currentSong, onPlay, onAdd, onRemove, secondaryText]);
     // react-window reads this once when its scroll element is created. Restoring in the parent
     // layout effect can run before the List exposes its element, leaving the list at row zero.
     const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
@@ -216,13 +218,23 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const localSource = currentSong ? getPlaybackSourceRef(currentSong) : null;
     const [historyVersion, setHistoryVersion] = useState(0);
     const historyProviderId = localSource?.kind === 'online' ? localSource.providerId : activeProvider;
-    const records = useMemo(() => {
-        if (localSource?.kind === 'local') return recentPlayRecordsOf({ kind: 'local' }).map(record => record.song);
-        if (localSource?.kind === 'navidrome') return recentPlayRecordsOf({ kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) }).map(record => record.song);
+    const historyRecords = useMemo(() => {
+        if (localSource?.kind === 'local') return recentPlayRecordsOf({ kind: 'local' });
+        if (localSource?.kind === 'navidrome') return recentPlayRecordsOf({ kind: 'navidrome', accountId: navidromePlayAccount(getNavidromeConfig()) });
         if (localSource?.kind === 'stage') return [];
         const accountId = String(accountState[historyProviderId]?.user?.id ?? '');
-        return historyProviderId ? recentPlayRecordsOf({ kind: 'online', providerId: historyProviderId, accountId }).map(record => record.song) : [];
+        return historyProviderId ? recentPlayRecordsOf({ kind: 'online', providerId: historyProviderId, accountId }) : [];
     }, [accountState, historyProviderId, localSource?.kind, historyVersion]);
+    const records = useMemo(() => historyRecords.map(record => record.song), [historyRecords]);
+    const historySecondaryText = useMemo(() => (song: SongResult, index: number) => {
+        const record = historyRecords[index];
+        if (!record) return getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家';
+        const elapsed = Math.max(0, Date.now() - record.at);
+        const minutes = Math.floor(elapsed / 60000);
+        const timeLabel = minutes < 1 ? '刚刚播放' : minutes < 60 ? `${minutes} 分钟前播放` : minutes < 1440 ? `${Math.floor(minutes / 60)} 小时前播放` : `${Math.floor(minutes / 1440)} 天前播放`;
+        const artists = getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ');
+        return artists ? `${artists} · ${timeLabel}` : timeLabel;
+    }, [historyRecords]);
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
     useEffect(() => {
         if (!isOpen || (page !== 'local' && page !== 'search')) return;
@@ -345,7 +357,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             </div>
         );
     }
-    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
+    if (page === 'history') return <div className="flex h-full min-h-0 flex-col">{header('播放历史', records.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{records.length ? <TrackRows songs={records} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="play-history" secondaryText={historySecondaryText} /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><History size={24} /></div><span className="text-[13px] font-medium text-white/75">还没有播放记录</span><span className="mt-2 max-w-[220px] text-[11px] leading-relaxed text-white/35">播放过的歌曲会显示在这里，方便你快速找回最近听过的音乐</span></div>}</div></div>;
     return <div className="flex h-full min-h-0 flex-col">{header('队列', playQueue.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><TrackRows songs={playQueue} currentSong={currentSong} onPlay={onPlaySong} onRemove={onRemoveQueueSong} storageKey="play-queue" /></div></div>;
 };
 
