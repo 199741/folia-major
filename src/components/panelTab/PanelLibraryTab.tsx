@@ -97,14 +97,10 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             <form onSubmit={event => { event.preventDefault(); run(); }} className="flex h-10 shrink-0 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.045] px-3">
                 <Search size={16} className="shrink-0 text-white/40" />
                 <input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索歌曲、歌手或专辑" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-white/30" />
-                <button type="submit" disabled={searching || !query.trim()} className="text-xs text-white/55 hover:text-white disabled:opacity-30">{searching ? '搜索中' : '搜索'}</button>
-            </form>
-            <div className="flex min-h-8 shrink-0 items-center gap-2">
-                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next, searchKind: 'song' }); run(next); }} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
+                <select aria-label="搜索音源" value={selectedSource} onChange={event => { const next = event.target.value as SearchSource; useSearchNavigationStore.setState({ searchSourceTab: next, searchKind: 'song' }); run(next); }} className="max-w-[104px] shrink-0 rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-1.5 text-[11px] text-white/75">
                     {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
                 </select>
-
-            </div>
+            </form>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -132,6 +128,7 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
     const [providerLikedSongs, setProviderLikedSongs] = useState<SongResult[]>([]);
     const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
+    const [isProviderPlaylistLoading, setIsProviderPlaylistLoading] = useState(false);
     const playlists = useFoliaPlaylistsStore(state => state.playlists);
     const refreshPlaylists = useFoliaPlaylistsStore(state => state.refresh);
     const favorite = useFavoriteFoliaPlaylist();
@@ -156,13 +153,17 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
         let alive = true;
         if (!selectedProviderPlaylist) {
             setProviderPlaylistSongs([]);
+            setIsProviderPlaylistLoading(false);
             return () => { alive = false; };
         }
+        setIsProviderPlaylistLoading(true);
         void omni.getCollectionTracks(selectedProviderPlaylist as OmniCollection, { limit: 100, offset: 0 }).then(page => {
             if (alive) setProviderPlaylistSongs(page.items as SongResult[]);
         }).catch(error => {
             console.warn('[PlayerPanel] Failed to read provider playlist:', error);
             if (alive) setProviderPlaylistSongs([]);
+        }).finally(() => {
+            if (alive) setIsProviderPlaylistLoading(false);
         });
         return () => { alive = false; };
     }, [selectedProviderPlaylist]);
@@ -197,7 +198,7 @@ const PanelLibraryTab: React.FC<Props> = ({ page, currentSong, playQueue, onPlay
                         <>
                             <button type="button" onClick={() => setSelectedPlaylist(null)} className="mb-2 px-2 text-xs text-white/45 hover:text-white">‹ 返回歌单</button>
                             {selectedProviderPlaylist
-                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">歌单暂无歌曲</div>)
+                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
                                 : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
                         </>
                     ) : providerPlaylists.length ? (
