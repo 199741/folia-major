@@ -16,6 +16,7 @@ import AppShell from './components/app/AppShell';
 import AppNavigationSidebar from './components/app/navigation/AppNavigationSidebar';
 import Home from './components/app/Home';
 import PlayerPanel from './components/app/PlayerPanel';
+import PlayerLyricsRail from './components/app/player-panel/PlayerLyricsRail';
 import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
 import { useProviderSignOut } from './components/app/dialogs/useProviderSignOut';
@@ -753,6 +754,14 @@ export default function App() {
             setIsPanelOpen(false);
         }
     }, [currentView, isPanelOpen]);
+
+    // The player workspace opens directly into its queue column; users can still close it manually.
+    useEffect(() => {
+        if (currentView === 'player') {
+            setPanelTab('queue');
+            setIsPanelOpen(true);
+        }
+    }, [currentView, setIsPanelOpen, setPanelTab]);
 
     useEffect(() => {
         if (isPanelOpen) {
@@ -2876,7 +2885,7 @@ export default function App() {
             {/* The visualizer is away while the wall covers it. When it is taken down and put
                 back, and when it comes up in a fade of this layer, is wallLayer.ts's. */}
             <div
-                className={`absolute inset-y-0 left-[92px] right-0 z-0${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
+                className={`${currentView === 'player' ? 'absolute inset-y-0 left-[320px] right-[320px] z-0' : 'absolute inset-y-0 left-[92px] right-0 z-0'}${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
                 style={visualizerBackdropStyle(blursVisualizerBackdrop)}
@@ -2884,6 +2893,13 @@ export default function App() {
             >
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
                     {shouldMountVisualizer && <SceneHost {...visualizerRendererModel} songThemePair={songThemePair} animateStyleSwitch />}
+                    {currentView === 'player' && (
+                        <PlayerLyricsRail
+                            lines={visualizerRendererModel.lines}
+                            currentLineIndex={visualizerRendererModel.currentLineIndex}
+                            onSeek={visualizerRendererModel.onLyricLineSeek}
+                        />
+                    )}
                 </PlayerBottomBarLayoutContext.Provider>
             </div>
 
