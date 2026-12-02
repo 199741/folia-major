@@ -24,7 +24,7 @@ const ROW_PX = 48;
 /** The line above the list. */
 const HEAD_PX = 36;
 /** Seven and a half rows: the half row says that more follow. */
-const LIST_MAX_PX = 7.5 * ROW_PX;
+const LIST_MAX_PX = 100 * ROW_PX;
 /** The list fades over this much of its bottom while more rows follow. */
 const FADE = 'linear-gradient(#000 calc(100% - 32px), transparent)';
 
