@@ -1,0 +1,81 @@
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Search, SlidersHorizontal } from 'lucide-react';
+import type { Line } from '../../types';
+
+type PlayerLyricsRailProps = {
+    lines: Line[];
+    currentLineIndex: number;
+    onSeek?: (timeSeconds: number) => void;
+};
+
+const formatTime = (seconds: number) => {
+    const safe = Math.max(0, Math.floor(seconds || 0));
+    return `${Math.floor(safe / 60)}:${String(safe % 60).padStart(2, '0')}`;
+};
+
+/** Fixed lyric column for the reference player workspace. It reads the same timed lines as the visualizer. */
+const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek }) => {
+    const [query, setQuery] = useState('');
+    const activeRef = useRef<HTMLButtonElement>(null);
+    const visibleLines = useMemo(() => {
+        const needle = query.trim().toLocaleLowerCase();
+        if (!needle) return lines;
+        return lines.filter(line => `${line.fullText} ${line.translation ?? ''}`.toLocaleLowerCase().includes(needle));
+    }, [lines, query]);
+
+    useEffect(() => {
+        if (!query) activeRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }, [currentLineIndex, query]);
+
+    return (
+        <aside
+            aria-label="歌词"
+            data-testid="player-lyrics-rail"
+            className="fixed right-0 top-0 z-[35] flex h-full w-[320px] flex-col border-l border-white/[0.08] bg-[#0b0c0f] text-zinc-100"
+        >
+            <header className="flex h-[72px] shrink-0 items-center justify-between border-b border-white/[0.07] px-5">
+                <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
+                <span className="text-xs text-zinc-500">{lines.length} 行</span>
+            </header>
+            <div className="shrink-0 border-b border-white/[0.06] p-3">
+                <label className="flex h-9 items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.035] px-3 text-zinc-500">
+                    <Search size={14} />
+                    <input
+                        value={query}
+                        onChange={event => setQuery(event.target.value)}
+                        placeholder="搜索歌词"
+                        aria-label="搜索歌词"
+                        className="min-w-0 flex-1 bg-transparent text-xs text-zinc-200 outline-none placeholder:text-zinc-600"
+                    />
+                    <SlidersHorizontal size={13} />
+                </label>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+                {visibleLines.length ? visibleLines.map((line, index) => {
+                    const originalIndex = lines.indexOf(line);
+                    const active = originalIndex === currentLineIndex;
+                    return (
+                        <button
+                            key={line.id ?? `${line.startTime}-${originalIndex}`}
+                            ref={active ? activeRef : undefined}
+                            type="button"
+                            onClick={() => onSeek?.(line.startTime)}
+                            className={`mb-1 block w-full rounded-xl px-3 py-3 text-left transition-colors ${active
+                                ? 'bg-white/[0.10] text-white'
+                                : 'text-zinc-400 hover:bg-white/[0.045] hover:text-zinc-200'}`}
+                            aria-current={active ? 'true' : undefined}
+                        >
+                            <span className="mb-1 block text-[10px] tabular-nums text-zinc-600">{formatTime(line.startTime)}</span>
+                            <span className={`block text-[13px] leading-[1.65] ${active ? 'font-semibold' : ''}`}>{line.fullText}</span>
+                            {line.translation && <span className="mt-1 block text-[11px] leading-relaxed text-zinc-500">{line.translation}</span>}
+                        </button>
+                    );
+                }) : (
+                    <div className="px-4 py-10 text-center text-xs text-zinc-600">{query ? '没有匹配的歌词' : '暂无歌词'}</div>
+                )}
+            </div>
+        </aside>
+    );
+};
+
+export default PlayerLyricsRail;
