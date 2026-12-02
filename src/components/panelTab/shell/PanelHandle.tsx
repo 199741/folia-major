@@ -360,7 +360,7 @@ const PanelHandle: React.FC<PanelHandleProps> = ({
                     // 平移走完再请模组的 player.layout 量一次，不然它拿到的是半路的位置。
                     onTransitionEnd={invalidateLayout}
                     style={{ bottom: bottomBarBottomPx }}
-                    className={`dock-companion dock-companion--panel ${isDocked ? 'is-docked' : ''} pointer-events-auto fixed right-0 z-[60] pr-4 md:pr-8 group w-20 flex justify-end`}
+                    className={`dock-companion dock-companion--panel ${isDocked ? 'is-docked' : ''} pointer-events-auto fixed left-0 z-[60] pl-4 md:pl-8 group w-20 flex justify-start`}
                     onMouseEnter={handleToggleButtonMouseEnter}
                     onMouseLeave={handleToggleButtonMouseLeave}
                     onPointerEnter={handleCompanionPointerEnter}
