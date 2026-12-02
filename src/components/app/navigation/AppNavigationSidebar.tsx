@@ -40,7 +40,7 @@ export default function AppNavigationSidebar({
         <aside
             aria-label="主导航"
             data-testid="app-navigation-sidebar"
-            className={`fixed left-3 top-10 bottom-3 z-[80] flex w-[68px] flex-col items-center rounded-2xl border backdrop-blur-2xl transition-colors duration-300 ${surface}`}
+            className={`${currentView === 'player' ? 'hidden' : 'fixed left-3 top-10 bottom-3 z-[80] flex w-[68px] flex-col items-center rounded-2xl border backdrop-blur-2xl transition-colors duration-300'} ${surface}`}
         >
             <div
                 className={`mt-3 flex h-10 w-10 items-center justify-center rounded-xl ${isDaylight ? 'bg-violet-600 text-white' : 'bg-violet-500/20 text-violet-200'}`}
