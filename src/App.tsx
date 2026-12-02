@@ -1243,12 +1243,10 @@ export default function App() {
     });
 
     /**
-     * Open the right-hand panel on its song card - what clicking the now playing card does once you
-     * are already on the lyrics page. Same two calls the command palette's "Panel: cover" makes, so
-     * the card and the command land in the same place.
+     * Open the independent left library panel when the now-playing card is selected.
      */
     const openSongCardPanel = useCallback(() => {
-        setPanelTab('cover');
+        setPanelTab('local');
         setIsPanelOpen(true);
     }, []);
 
