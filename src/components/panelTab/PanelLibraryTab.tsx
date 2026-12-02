@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { List } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
@@ -41,30 +42,62 @@ const coverOf = (song: SongResult): string | undefined => {
     return cover ? getSizedCoverUrl(cover, 112) : undefined;
 };
 
-const TrackRows: React.FC<{ songs: SongResult[]; currentSong: SongResult | null; onPlay: (song: SongResult, songs: SongResult[]) => void; onAdd?: (song: SongResult) => void; onRemove?: (index: number) => void }> = ({ songs, currentSong, onPlay, onAdd, onRemove }) => (
-    <div className="space-y-1.5">
-        {songs.map((song, index) => {
-            const cover = coverOf(song);
-            const active = currentSong?.id === song.id && currentSong?.name === song.name;
-            return (
-                <div key={`${String(song.id)}:${index}`} className={`group flex min-w-0 items-center gap-3 rounded-xl px-2 py-2 transition-colors ${active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
-                    <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
-                        <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
-                            {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
-                        </span>
-                        <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[13px] font-medium">{song.name}</span>
-                            <span className="mt-0.5 block truncate text-[11px] text-white/45">{getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
-                        </span>
-                        {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
-                    </button>
-                    {onAdd && <button type="button" aria-label="添加到队列" title="添加到队列" onClick={() => onAdd(song)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"><Plus size={16} /></button>}
-                    {onRemove && <button type="button" aria-label="移除" title="移除" onClick={() => onRemove(index)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 hover:bg-white/10 hover:text-white"><Trash2 size={15} /></button>}
-                </div>
-            );
-        })}
-    </div>
-);
+const TRACK_ROW_HEIGHT = 64;
+
+type TrackRowsProps = {
+    songs: SongResult[];
+    currentSong: SongResult | null;
+    onPlay: (song: SongResult, songs: SongResult[]) => void;
+    onAdd?: (song: SongResult) => void;
+    onRemove?: (index: number) => void;
+};
+
+type TrackRowProps = TrackRowsProps;
+
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }: {
+    index: number;
+    style: React.CSSProperties;
+} & TrackRowProps) => {
+    const song = songs[index];
+    if (!song) return null;
+    const cover = coverOf(song);
+    const active = currentSong?.id === song.id && currentSong?.name === song.name;
+    return (
+        <div style={{ ...style, paddingBottom: 6 }}>
+            <div className={`group flex h-[58px] min-w-0 items-center gap-3 rounded-xl px-2 transition-colors ${active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
+                <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
+                    <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
+                        {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-medium">{song.name}</span>
+                        <span className="mt-0.5 block truncate text-[11px] text-white/45">{getProviderSongMetadata(song).artists.map(artist => artist.name).join(' / ') || '未知艺术家'}</span>
+                    </span>
+                    {active && <span className="shrink-0 rounded-md bg-emerald-500/15 px-2 py-1 text-[10px] text-emerald-300">播放中</span>}
+                </button>
+                {onAdd && <button type="button" aria-label="添加到队列" title="添加到队列" onClick={() => onAdd(song)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/40 hover:bg-white/10 hover:text-white"><Plus size={16} /></button>}
+                {onRemove && <button type="button" aria-label="移除" title="移除" onClick={() => onRemove(index)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 hover:bg-white/10 hover:text-white"><Trash2 size={15} /></button>}
+            </div>
+        </div>
+    );
+};
+
+const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove }) => {
+    const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove }), [songs, currentSong, onPlay, onAdd, onRemove]);
+    return (
+        <div className="h-full min-h-0 w-full">
+            <List
+                rowCount={songs.length}
+                rowHeight={TRACK_ROW_HEIGHT}
+                rowComponent={TrackRow as any}
+                rowProps={rowProps}
+                overscanCount={6}
+                className="custom-scrollbar"
+                style={{ height: '100%', width: '100%' }}
+            />
+        </div>
+    );
+};
 
 const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult, queue: SongResult[]) => void }> = ({ localSongs, onPlay }) => {
     const { t } = useTranslation();
