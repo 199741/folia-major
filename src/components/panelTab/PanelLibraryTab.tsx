@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { List, useListRef } from 'react-window';
 import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
@@ -91,25 +91,15 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove }:
 const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, storageKey = 'default' }) => {
     const listRef = useListRef(null);
     const rowProps = useMemo(() => ({ songs, currentSong, onPlay, onAdd, onRemove }), [songs, currentSong, onPlay, onAdd, onRemove]);
-
-    // Restore only on mount / when this list represents a different collection. Playback updates
-    // change rowProps, not the scroll position.
-    useLayoutEffect(() => {
-        const element = listRef.current?.element;
-        const savedPosition = trackListScrollPositions.get(storageKey) ?? 0;
-        if (element && Math.abs(element.scrollTop - savedPosition) > 1) {
-            element.scrollTop = savedPosition;
-        }
-        return () => {
-            const currentElement = listRef.current?.element;
-            if (currentElement) trackListScrollPositions.set(storageKey, currentElement.scrollTop);
-        };
-    }, [listRef, storageKey]);
+    // react-window reads this once when its scroll element is created. Restoring in the parent
+    // layout effect can run before the List exposes its element, leaving the list at row zero.
+    const initialScrollOffset = trackListScrollPositions.get(storageKey) ?? 0;
 
     return (
         <div className="h-full min-h-0 w-full">
             <List
                 listRef={listRef}
+                defaultScrollOffset={initialScrollOffset}
                 rowCount={songs.length}
                 rowHeight={TRACK_ROW_HEIGHT}
                 rowComponent={TrackRow as any}
@@ -117,7 +107,9 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
                 overscanCount={6}
                 className="custom-scrollbar"
                 style={{ height: '100%', width: '100%' }}
-                onScroll={event => trackListScrollPositions.set(storageKey, event.currentTarget.scrollTop)}
+                onScroll={event => {
+                    trackListScrollPositions.set(storageKey, event.currentTarget.scrollTop);
+                }}
             />
         </div>
     );
