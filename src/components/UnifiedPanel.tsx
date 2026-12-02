@@ -6,6 +6,7 @@ import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMod
 import type { LibraryAccountController } from '../library/core/account/account.contract';
 import PanelLibraryTab from './panelTab/PanelLibraryTab';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
+import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
 import PanelHandle from './panelTab/shell/PanelHandle';
 import PanelShell from './panelTab/shell/PanelShell';
 import SongActions from './panelTab/shell/SongActions';
@@ -348,6 +349,10 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 onPlaySong={onPlaySong}
                 onRemoveQueueSong={onRemoveSong}
                 onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
+                onOpenLocalLibrary={() => {
+                    useSearchNavigationStore.getState().setHomeViewTab('local');
+                    handleNavigateHome();
+                }}
             />
         </PanelShell>
     );
