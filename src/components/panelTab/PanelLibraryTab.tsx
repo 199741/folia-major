@@ -198,12 +198,29 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             return () => { alive = false; };
         }
         setIsProviderLikedLoading(true);
-        void omni.getSongDetails(activeProvider, ids).then(details => {
-            if (alive) setProviderLikedSongs(details.flatMap(detail => detail.status === 'found' ? [detail.song as SongResult] : []));
-        }).catch(error => {
-            console.warn('[PlayerPanel] Failed to read provider liked songs:', error);
-            if (alive) setProviderLikedSongs([]);
-        }).finally(() => {
+        setProviderLikedSongs([]);
+        // Read in the provider's bounded detail batches and publish each successful batch.
+        // A single rejected batch must not discard songs already resolved or stop later batches.
+        void (async () => {
+            const batchSize = 25;
+            const loaded: SongResult[] = [];
+            for (let start = 0; start < ids.length; start += batchSize) {
+                if (!alive) return;
+                const batch = ids.slice(start, start + batchSize);
+                try {
+                    const details = await omni.getSongDetails(activeProvider, batch);
+                    loaded.push(...details.flatMap(detail => detail.status === 'found' ? [detail.song as SongResult] : []));
+                    if (alive) setProviderLikedSongs([...loaded]);
+                } catch (error) {
+                    console.warn('[PlayerPanel] Failed to read provider liked-song batch:', {
+                        providerId: activeProvider,
+                        offset: start,
+                        batchSize: batch.length,
+                        error,
+                    });
+                }
+            }
+        })().finally(() => {
             if (alive) setIsProviderLikedLoading(false);
         });
         return () => { alive = false; };
