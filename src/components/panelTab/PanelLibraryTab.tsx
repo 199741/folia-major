@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder } from 'lucide-react';
+import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
 import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
@@ -120,9 +120,10 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
 const PlaylistRows: React.FC<{ playlists: FoliaPlaylistSummary[]; onSelect: (id: string) => void }> = ({ playlists, onSelect }) => (
     <div className="space-y-1.5">
         {playlists.map(playlist => (
-            <button key={playlist.id} type="button" onClick={() => onSelect(playlist.id)} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/[0.06]">
-                <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06]">{playlist.coverUrl ? <img src={playlist.coverUrl} alt="" className="h-full w-full object-cover" /> : <ListMusic size={18} className="text-white/40" />}</span>
-                <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{playlist.name}</span><span className="block text-[11px] text-white/40">{playlist.entryCount} 首</span></span>
+            <button key={playlist.id} type="button" onClick={() => onSelect(playlist.id)} className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2.5 text-left transition-colors hover:border-white/[0.07] hover:bg-white/[0.055]">
+                <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/[0.06] bg-white/[0.055] shadow-sm">{playlist.coverUrl ? <img src={playlist.coverUrl} alt="" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" loading="lazy" /> : <span className="grid h-full w-full place-items-center"><ListMusic size={19} className="text-white/40" /></span>}</span>
+                <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium text-white/85">{playlist.name}</span><span className="mt-1 block text-[11px] text-white/40">{playlist.entryCount} 首歌曲</span></span>
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/25 transition-colors group-hover:bg-white/[0.07] group-hover:text-white/75"><ChevronLeft size={15} className="rotate-180" /></span>
             </button>
         ))}
     </div>
@@ -215,27 +216,35 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     if (page === 'liked') { const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated'); const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []); const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length); return <div className="flex h-full min-h-0 flex-col">{header('我喜欢', likedCount)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{likedSongs.length ? <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-10 text-center text-xs text-white/35">{isProviderLikedLoading || !favoriteContent.isLoaded ? '正在读取收藏…' : '还没有喜欢的歌曲'}</div>}</div></div>; }
     if (page === 'playlists') {
         const localPlaylists = playlists.filter(item => !item.isFavorite);
+        const selectedLocalPlaylist = localPlaylists.find(item => item.id === selectedPlaylist) ?? null;
         return (
             <div className="flex h-full min-h-0 flex-col">
-                {header('歌单', providerPlaylists.length || localPlaylists.length)}
+                {header('歌单', providerPlaylists.length + localPlaylists.length)}
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {selectedPlaylist ? (
                         <>
-                            <button type="button" onClick={() => setSelectedPlaylist(null)} className="mb-2 px-2 text-xs text-white/45 hover:text-white">‹ 返回歌单</button>
+                            <button type="button" onClick={() => setSelectedPlaylist(null)} className="mb-3 inline-flex items-center gap-1 rounded-lg px-2 py-1.5 text-xs text-white/50 transition-colors hover:bg-white/[0.06] hover:text-white"><ChevronLeft size={14} /> 返回歌单</button>
+                            <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/[0.07] bg-white/[0.035] p-3">
+                                <span className="grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06]">{(selectedProviderPlaylist?.coverUrl || selectedLocalPlaylist?.coverUrl) ? <img src={(selectedProviderPlaylist?.coverUrl || selectedLocalPlaylist?.coverUrl) as string} alt="" className="h-full w-full object-cover" /> : <ListMusic size={19} className="text-white/40" />}</span>
+                                <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{selectedProviderPlaylist?.name || selectedLocalPlaylist?.name || '歌单'}</span><span className="mt-1 block text-[11px] text-white/40">{selectedProviderPlaylist ? '在线歌单' : '本地歌单'}</span></span>
+                            </div>
                             {selectedProviderPlaylist
                                 ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
                                 : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
                         </>
-                    ) : providerPlaylists.length ? (
-                        <div className="space-y-1.5">
-                            {providerPlaylists.map(item => (
-                                <button key={String(item.id)} type="button" onClick={() => setSelectedPlaylist(String(item.id))} className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-white/[0.06]">
-                                    <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06]">{item.coverUrl ? <img src={item.coverUrl} alt="" className="h-full w-full object-cover" /> : <ListMusic size={18} className="text-white/40" />}</span>
-                                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium">{item.name}</span><span className="block text-[11px] text-white/40">{item.trackCount ?? 0} 首</span></span>
+                    ) : (
+                        <div className="space-y-4">
+                            {providerPlaylists.length > 0 && <section><div className="mb-2 px-2 text-[10px] font-medium tracking-[0.12em] text-white/35">在线歌单</div><div className="space-y-1.5">{providerPlaylists.map(item => (
+                                <button key={String(item.id)} type="button" onClick={() => setSelectedPlaylist(String(item.id))} className="group flex w-full items-center gap-3 rounded-xl border border-transparent px-2.5 py-2.5 text-left transition-colors hover:border-white/[0.07] hover:bg-white/[0.055]">
+                                    <span className="h-11 w-11 shrink-0 overflow-hidden rounded-lg border border-white/[0.06] bg-white/[0.055]">{item.coverUrl ? <img src={item.coverUrl} alt="" className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-105" loading="lazy" /> : <span className="grid h-full w-full place-items-center"><ListMusic size={19} className="text-white/40" /></span>}</span>
+                                    <span className="min-w-0 flex-1"><span className="block truncate text-[13px] font-medium text-white/85">{item.name}</span><span className="mt-1 block text-[11px] text-white/40">{item.trackCount ?? 0} 首歌曲</span></span>
+                                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg text-white/25 transition-colors group-hover:bg-white/[0.07] group-hover:text-white/75"><ChevronLeft size={15} className="rotate-180" /></span>
                                 </button>
-                            ))}
+                            ))}</div></section>}
+                            {localPlaylists.length > 0 && <section><div className="mb-2 px-2 text-[10px] font-medium tracking-[0.12em] text-white/35">本地歌单</div><PlaylistRows playlists={localPlaylists} onSelect={setSelectedPlaylist} /></section>}
+                            {providerPlaylists.length === 0 && localPlaylists.length === 0 && <div className="py-10 text-center text-xs text-white/35">还没有创建歌单</div>}
                         </div>
-                    ) : <PlaylistRows playlists={localPlaylists} onSelect={setSelectedPlaylist} />}
+                    )}
                 </div>
             </div>
         );
