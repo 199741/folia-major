@@ -5,7 +5,7 @@ import { usePlayerBottomBarBottomPx } from '../../../hooks/usePlayerBottomBarBot
 import { usePlayerOverlayObstacle } from '../../../hooks/usePlayerOverlayLayout';
 import { kitTransition, useKitReducedMotion } from '../../modal/settings/kit/motion';
 import { panelTokens } from './panelTheme';
-import { FOLDED_PX } from './SongHeader';
+import { FOLDED_HEIGHT_PX } from './SongHeader';
 import { useMeasuredSize } from './useMeasuredSize';
 import { useBottomDockStore, useIsDockCompactWithCapsule } from '../../../stores/useBottomDockStore';
 
@@ -104,7 +104,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                 '--pn-room': headerRoom,
                 // What is left of that room under the song's one line and the hairline: a tab with a
                 // list of its own ends the list there, so the list scrolls and the tab does not.
-                '--pn-tab-room': `calc(var(--pn-room) - ${FOLDED_PX + BODY_TOP_PX.gap + BODY_TOP_PX.line + BODY_TOP_PX.under}px)`,
+                '--pn-tab-room': `calc(var(--pn-room) - ${FOLDED_HEIGHT_PX + BODY_TOP_PX.gap + BODY_TOP_PX.line + BODY_TOP_PX.under}px)`,
                 // The tab's body shrinks and scrolls first. Only a window too short for the cover
                 // tab's least height makes the surface itself scroll, so the tab row stays in reach.
                 maxHeight: 'calc(100dvh - 16px)',
