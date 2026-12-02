@@ -15,15 +15,15 @@ import { PanelIconButton } from './shell/PanelIconButton';
 
 // src/components/panelTab/QueueTab.tsx
 // The panel's queue tab: a line with the number of songs and the queue's own buttons, then the
-// queue as a list that scrolls inside itself. The list is as tall as its rows, seven and a half
-// of them at most, and lower where the window leaves less (--pn-tab-room, from the panel's frame);
+// queue as a list that scrolls inside itself. The list is as tall as its rows, up to the available panel height
+// (--pn-tab-room, from the panel's frame);
 // while more rows follow it fades at the bottom. A row plays its song; its three actions show
 // under the pointer and when the keyboard reaches them.
 
 const ROW_PX = 48;
 /** The line above the list. */
 const HEAD_PX = 36;
-/** Seven and a half rows: the half row says that more follow. */
+/** A tall ceiling; the panel's available height is the effective limit. */
 const LIST_MAX_PX = 100 * ROW_PX;
 /** The list fades over this much of its bottom while more rows follow. */
 const FADE = 'linear-gradient(#000 calc(100% - 32px), transparent)';
