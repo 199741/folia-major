@@ -19,6 +19,8 @@ import { usePlaybackStore } from '../../../stores/usePlaybackStore';
 
 /** The height of the folded line, and the side of its cover. */
 export const FOLDED_PX = 48;
+/** The folded song row plus the now-playing and connection line. */
+export const FOLDED_HEIGHT_PX = FOLDED_PX + 30;
 /** Between the large cover and what is under it. */
 const COVER_GAP_PX = 14;
 /** The large cover is never lower than this, however short the window. */
@@ -55,7 +57,7 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
     return (
         <header
             className="st-t-unfold relative shrink-0 overflow-hidden transition-[height]"
-            style={{ height: isBig ? `calc(${coverHeight} + ${underPx}px)` : FOLDED_PX + 30 }}
+            style={{ height: isBig ? `calc(${coverHeight} + ${underPx}px)` : FOLDED_HEIGHT_PX }}
         >
             {/* The cover is where the lessons about this panel's song buttons point (data-ponder-panel-artwork). */}
             <div
