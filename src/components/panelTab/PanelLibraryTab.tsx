@@ -10,6 +10,7 @@ import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAcc
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useSearchNavigationStore, getSearchKinds } from '../../stores/useSearchNavigationStore';
 import { useSearchSources } from '../app/search/searchSources';
+import { useSearchSourceLabel } from '../app/search/SearchTabs';
 import { recentPlayRecordsOf, watchRecentPlays, navidromePlayAccount } from '../app/home/explore/recentPlays';
 import { getPlaybackSourceRef } from '../../utils/appPlaybackGuards';
 import { getNavidromeConfig } from '../../services/navidromeService';
@@ -73,6 +74,7 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const hasMore = useSearchNavigationStore(state => state.hasMore);
     const loadingMore = useSearchNavigationStore(state => state.isLoadingMore);
     const { sources, activeProviderId } = useSearchSources(localSongs.length > 0);
+    const sourceLabel = useSearchSourceLabel();
     const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
     const [kindChoice, setKindChoice] = useState<SearchKind>(kind);
     const run = (nextSource: SearchSource = selectedSource, nextKind: SearchKind = kindChoice) => {
@@ -94,9 +96,11 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
                 <input value={query} onChange={event => setQuery(event.target.value)} placeholder="搜索歌曲、歌手或专辑" className="min-w-0 flex-1 bg-transparent text-[13px] outline-none placeholder:text-white/30" />
                 <button type="submit" disabled={searching || !query.trim()} className="text-xs text-white/55 hover:text-white disabled:opacity-30">{searching ? '搜索中' : '搜索'}</button>
             </form>
-            <div className="flex min-h-8 shrink-0 items-center gap-1 overflow-x-auto">
-                {sources.map(item => <button key={item} type="button" onClick={() => run(item, kindChoice)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] ${item === selectedSource ? 'bg-white/15 text-white' : 'text-white/45 hover:bg-white/[0.06]'}`}>{item === 'local' ? '本地' : item === 'navidrome' ? 'Navidrome' : item}</button>)}
-                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); run(selectedSource, next); }} className="ml-auto max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-1.5 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
+            <div className="flex min-h-8 shrink-0 items-center gap-2">
+                <select aria-label="搜索音源" value={selectedSource} onChange={event => run(event.target.value as SearchSource, kindChoice)} className="min-w-0 flex-1 rounded-lg border border-white/10 bg-[#1b1c20] px-3 py-2 text-[11px] text-white/75">
+                    {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
+                </select>
+                {getSearchKinds(selectedSource).length > 1 && <select aria-label="搜索类型" value={kindChoice} onChange={event => { const next = event.target.value as SearchKind; setKindChoice(next); run(selectedSource, next); }} className="max-w-[90px] rounded-lg border border-white/10 bg-[#1b1c20] px-2 py-2 text-[11px] text-white/65">{getSearchKinds(selectedSource).map(item => <option key={item} value={item}>{item === 'song' ? '单曲' : item === 'album' ? '专辑' : '歌单'}</option>)}</select>}
             </div>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
