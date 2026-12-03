@@ -14,6 +14,11 @@ const resolveTuning = (value?: TiciTuning): TiciTuning => ({
     lineSpacing: clamp(value?.lineSpacing ?? DEFAULT_TICI_TUNING.lineSpacing, 32, 180),
     inactiveScale: clamp(value?.inactiveScale ?? DEFAULT_TICI_TUNING.inactiveScale, 40, 100),
     scrollDuration: clamp(value?.scrollDuration ?? DEFAULT_TICI_TUNING.scrollDuration, 0.12, 1.2),
+    highlightMode: value?.highlightMode === 'all' ? 'all' : 'current',
+    colorMode: value?.colorMode === 'uniform' ? 'uniform' : 'split',
+    sungColor: value?.sungColor ?? DEFAULT_TICI_TUNING.sungColor,
+    unsungColor: value?.unsungColor ?? DEFAULT_TICI_TUNING.unsungColor,
+    overallColor: value?.overallColor ?? DEFAULT_TICI_TUNING.overallColor,
 });
 
 const VisualizerTici: React.FC<VisualizerSharedProps> = props => {
@@ -58,8 +63,13 @@ const VisualizerTici: React.FC<VisualizerSharedProps> = props => {
                     <div className="relative h-full w-full max-w-[1500px] overflow-hidden">
                         {visible.map(({ offset, index, line }) => {
                             const isActive = offset === 0;
+                            const isSung = index <= safeCurrent;
+                            const isHighlighted = tuning.highlightMode === 'all' || isActive;
                             const distance = Math.abs(offset);
                             const fontPx = tuning.fontSize * lyricsFontScale * (isActive ? 1 : tuning.inactiveScale / 100);
+                            const lyricColor = tuning.colorMode === 'uniform'
+                                ? tuning.overallColor
+                                : (isSung ? tuning.sungColor : tuning.unsungColor);
                             return (
                                 <motion.div
                                     key={line ? `${index}-${line.startTime}-${line.fullText}` : `empty-${offset}`}
@@ -68,14 +78,14 @@ const VisualizerTici: React.FC<VisualizerSharedProps> = props => {
                                     transition={{ y: { duration: tuning.scrollDuration, ease: [0.22, 1, 0.36, 1] }, opacity: { duration: 0.22 } }}
                                     className="absolute left-0 top-1/2 flex w-full -translate-y-1/2 items-center justify-center px-3 text-center"
                                     style={{
-                                        color: isActive ? theme.primaryColor : theme.secondaryColor ?? theme.primaryColor,
+                                        color: lyricColor,
                                         fontFamily: fontStack,
                                         fontWeight: isActive ? fontWeight : Math.min(fontWeight, 500),
                                         fontSize: `${fontPx}px`,
                                         lineHeight: 1.18,
                                         whiteSpace: 'pre-wrap',
                                         overflowWrap: 'anywhere',
-                                        textShadow: isActive ? `0 0 24px ${theme.primaryColor}55` : 'none',
+                                        textShadow: isHighlighted ? `0 0 24px ${lyricColor}66` : 'none',
                                         pointerEvents: 'none',
                                     }}
                                     data-tici-line={index}
