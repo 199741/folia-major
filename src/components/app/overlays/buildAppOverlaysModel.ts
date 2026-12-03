@@ -75,6 +75,8 @@ type AppOverlaysAmbient = {
     playerControlSlotSecondary: PlayerControlSlotActionId;
     playerControlSlotContext: SlotContextFromApp;
     onCommitPlayerBottomBarOffset: (offsetPx: number) => void;
+    playbackRate: number;
+    onPlaybackRateChange: (rate: number) => void;
 };
 
 // What only the caller can supply: controller callbacks and values App.tsx computes.
@@ -272,6 +274,8 @@ export const buildAppOverlaysModel = ({
                 loopMode: effectiveLoopMode,
                 currentView,
                 audioSrc,
+                playbackRate,
+                onPlaybackRateChange,
                 canTogglePlay: canToggleCurrentPlayback,
                 controlsDisabled: isNowPlayingControlDisabled,
                 lyrics,
