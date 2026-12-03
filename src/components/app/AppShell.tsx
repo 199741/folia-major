@@ -210,8 +210,8 @@ const AppShell: React.FC<AppShellProps> = ({
     // 全屏由系统自动隐藏/唤出，这里照常联动不会打架。不画自绘标题栏时（壁纸模式）一律藏着。
     useEffect(() => {
         if (!nativeTrafficLights) return;
-        void window.electron?.setTrafficLightsVisible(usesCustomWindowChrome && areTitlebarControlsVisible && !isMainWindowClickThroughEnabled);
-    }, [nativeTrafficLights, usesCustomWindowChrome, areTitlebarControlsVisible, isMainWindowClickThroughEnabled]);
+        void window.electron?.setTrafficLightsVisible(usesCustomWindowChrome && (isTitlebarRevealed || alwaysShowMainWindowTitlebar) && !isMainWindowClickThroughEnabled);
+    }, [nativeTrafficLights, usesCustomWindowChrome, isTitlebarRevealed, alwaysShowMainWindowTitlebar, isMainWindowClickThroughEnabled]);
 
     return (
         <div
@@ -237,10 +237,10 @@ const AppShell: React.FC<AppShellProps> = ({
                             className={titlebarBackdropClassName}
                         />
                     )}
+                    <TitlebarDragZone active={usesCustomWindowChrome} />
                     <div className={isPlayerView
                         ? 'absolute top-[clamp(88px,9.6vh,104px)] left-[clamp(256px,22vw,340px)] right-[clamp(256px,22vw,340px)] h-8'
                         : 'relative h-full'}>
-                        <TitlebarDragZone active={usesCustomWindowChrome} />
                         <div
                             className={`pointer-events-auto absolute ${window.electron?.platform === 'darwin' ? 'top-1' : 'top-0'} z-20 h-full flex items-center`}
                             style={{ WebkitAppRegion: 'no-drag', [titlebarEdge]: clickThroughLockOffset } as React.CSSProperties}
