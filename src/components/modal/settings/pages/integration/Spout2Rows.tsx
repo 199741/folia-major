@@ -81,7 +81,7 @@ const Spout2Rows: React.FC = () => {
             <Row
                 label="Spout2 实时画面输出"
                 hint={supported
-                    ? '将播放器中央的视觉画面发送到 Spout2。开启后可在 Resolume Arena 等软件中选择 VJ Lyric Animation。'
+                    ? '使用独立的 1920 × 1080 渲染窗口输出歌词画面，不再捕获主界面。开启后可在 Resolume Arena 等软件中选择 VJ Lyric Animation。'
                     : 'Spout2 原生输出目前仅支持 Windows 桌面版。'}
                 disabled={!supported || busy}
             >
