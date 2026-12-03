@@ -951,6 +951,10 @@ declare global {
       getMainWindowAlwaysOnTop: () => Promise<boolean>;
       setMainWindowAlwaysOnTop: (enabled: boolean) => Promise<boolean>;
       onMainWindowClickThroughChanged: (callback: (state: ElectronMainWindowClickThroughState) => void) => () => void;
+      getSpout2Status: () => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
+      startSpout2: () => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
+      stopSpout2: () => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
+      setSpout2CaptureBounds: (bounds: { x: number; y: number; width: number; height: number } | null) => Promise<boolean>;
       getObsBrowserSourceStatus: () => Promise<ElectronObsBrowserSourceStatus>;
       setObsBrowserSourceEnabled: (enabled: boolean) => Promise<ElectronObsBrowserSourceStatus>;
       regenerateObsBrowserSourceToken: () => Promise<ElectronObsBrowserSourceStatus>;
