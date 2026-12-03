@@ -367,7 +367,7 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
 
     return presentation === 'inline' ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-lyric-filter-panel">
-            <div className="shrink-0 border-b border-white/[0.08] px-4 py-3">
+            <div className="shrink-0 border-b border-[var(--st-line)] px-4 py-3">
                 <div className="text-sm font-semibold text-[color:var(--st-t1)]">{t('lyricFilter.title')}</div>
                 <div className="mt-1 text-[11px] text-[color:var(--st-t3)]">{footerNote}</div>
             </div>
