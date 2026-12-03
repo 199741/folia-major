@@ -52,7 +52,7 @@ const SceneSettingsPanel: React.FC<SceneSettingsPanelProps> = ({ manifest, ancho
     const tracesSound = manifest.sound?.music === 'speakers' && typeof window !== 'undefined' && Boolean(window.electron);
 
     return (
-        <Popover anchorRef={anchorRef} open={open} onClose={onClose} fill aria-label={t('ui.sceneSettings')} className="flex flex-col gap-3 rounded-[14px] px-4 pb-3 pt-2">
+        <Popover anchorRef={anchorRef} open={open} onClose={onClose} detached aria-label={t('ui.sceneSettings')} className="flex flex-col gap-3 rounded-[14px] px-4 pb-3 pt-2">
             <span className="text-[13px] font-semibold leading-7 text-[color:var(--st-t2)]">{t('ui.sceneSettings')}</span>
             <div className="flex items-center justify-between gap-3">
                 <span className="text-xs text-[color:var(--st-t2)]">{t('ui.sceneQuality')}</span>
