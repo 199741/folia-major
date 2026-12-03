@@ -192,6 +192,7 @@ function createSpoutSenderController({
           lastError = `Spout2 sender exited with code ${code}${signal ? ` (${signal})` : ''}.`;
         }
       });
+      if (captureBounds) setBounds(captureBounds);
       return getStatus();
     } catch (error) {
       lastError = error?.message || String(error);
