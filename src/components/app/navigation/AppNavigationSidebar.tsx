@@ -1,5 +1,6 @@
 import { House, ListMusic, Music2, Settings } from 'lucide-react';
 import { openSettings } from '../../../stores/useSettingsModalStore';
+import { useUpdateIndicator } from '../../../hooks/useUpdateIndicator';
 import type { AppView } from '../../../stores/useAppViewStore';
 
 type AppNavigationSidebarProps = {
@@ -24,6 +25,7 @@ export default function AppNavigationSidebar({
     onNavigatePlayer,
     onNavigateQueue,
 }: AppNavigationSidebarProps) {
+    const showUpdateIndicator = useUpdateIndicator();
     const items: NavigationItem[] = [
         { id: 'home', label: '首页', icon: House, onSelect: onNavigateHome },
         { id: 'player', label: '播放', icon: Music2, onSelect: onNavigatePlayer },
@@ -82,11 +84,14 @@ export default function AppNavigationSidebar({
                     type="button"
                     onClick={() => openSettings('help')}
                     aria-label="设置"
-                    title="设置"
+                    title={showUpdateIndicator ? "设置（有可用更新）" : "设置"}
                     data-testid="app-settings-button"
                     className={`flex h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${inactive}`}
                 >
-                    <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
+                    <span className="relative inline-flex">
+                        <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
+                        {showUpdateIndicator && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-violet-400 ring-2 ring-[var(--sidebar-surface,transparent)]" />}
+                    </span>
                     <span>设置</span>
                 </button>
                 <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[9px] font-semibold tracking-wider ${isDaylight ? 'bg-black/[0.05] text-zinc-500' : 'bg-white/[0.06] text-zinc-500'}`}>
