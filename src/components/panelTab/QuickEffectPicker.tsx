@@ -42,7 +42,7 @@ export const PickerMoreButton: React.FC<{ label: string; onClose: () => void; on
 const QuickEffectPicker = <Value extends string>({
     anchorRef, open, onClose, value, options, picture, onChange, label, moreLabel, onOpenMore,
 }: QuickEffectPickerProps<Value>) => (
-    <Popover anchorRef={anchorRef} open={open} onClose={onClose} aria-label={label} className="flex flex-col rounded-[14px] pb-1 pt-2">
+    <Popover anchorRef={anchorRef} open={open} onClose={onClose} fill aria-label={label} className="flex flex-col rounded-[14px] pb-1 pt-2">
         <PictureGrid value={value} options={options} picture={picture} columns={3} onChange={onChange} label={label} maxHeight={300} />
         <PickerMoreButton label={moreLabel} onClose={onClose} onOpenMore={onOpenMore} />
     </Popover>
