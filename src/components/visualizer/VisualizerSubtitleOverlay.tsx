@@ -6,7 +6,6 @@ import { resolveLyricAlternateText } from '../../utils/lyrics/alternateText';
 import {
     DEFAULT_SUBTITLE_OVERLAY_LAYOUT,
     getSubtitleOverlayRows,
-    subtitleOverlayPreviewsUpcoming,
 } from '../../utils/lyrics/subtitleOverlayLayout';
 import {
     SECONDARY_TRACK_FONT_WEIGHT_FALLBACK,
@@ -98,9 +97,9 @@ export const resolveVisualizerSubtitleOverlayContent = ({
     return {
         shouldRenderOverlay: true,
         rows,
-        // A layout with nothing to show for this line (a single translation row on a song without one)
-        // previews the coming lines instead, unless the layout says its rows are all it shows.
-        upcomingLines: rows.length === 0 && activeLine && subtitleOverlayPreviewsUpcoming(subtitleOverlayLayout) ? previewLines : [],
+        // The central visualizer never fills an empty subtitle row with lyrics that have not been sung.
+        // Upcoming lines remain available only when the user explicitly adds a "next" row to the layout.
+        upcomingLines: [],
     };
 };
 
