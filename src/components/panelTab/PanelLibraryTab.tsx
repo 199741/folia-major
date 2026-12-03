@@ -80,9 +80,9 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     const active = currentSong?.id === song.id && currentSong?.name === song.name;
     const [isRemoving, setIsRemoving] = useState(false);
     return (
-        <div style={{ ...style, paddingBottom: 6 }} onDragOver={event => { if (draggingIndex !== null && draggingIndex !== undefined) { event.preventDefault(); onDragOver?.(index); } }} onDrop={event => { event.preventDefault(); onDrop?.(index); }} onTouchEnd={() => onDrop?.(index)}>
-            <div className={`group flex h-[58px] min-w-0 items-center gap-2 rounded-xl px-2 transition-colors ${draggingIndex === index ? 'bg-sky-500/10 ring-1 ring-sky-400/30 opacity-70' : active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
-                {onMove && <button type="button" draggable onDragStart={() => onDragStart?.(index)} onTouchStart={() => onDragStart?.(index)} aria-label="拖动排序" title="拖动排序" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-white/25 hover:bg-white/10 hover:text-white active:cursor-grabbing"><GripVertical size={16} /></button>}
+        <div data-track-index={index} style={{ ...style, paddingBottom: 6 }} onDragOver={event => { if (draggingIndex !== null && draggingIndex !== undefined) { event.preventDefault(); onDragOver?.(index); } }} onDrop={event => { event.preventDefault(); onDrop?.(index); }}>
+            <div className={`group flex h-[58px] min-w-0 items-center gap-2 rounded-xl px-2 transition-colors ${draggingIndex === index ? 'bg-sky-500/10 ring-1 ring-sky-400/30 opacity-70' : dropIndex === index ? 'bg-sky-400/10 ring-1 ring-sky-300/30' : active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
+                {onMove && <button type="button" draggable onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); onDragStart?.(index); }} onDragEnd={() => { setDraggingIndex(null); setDropIndex(null); }} onTouchStart={() => onDragStart?.(index)} aria-label="拖动排序" title="拖动排序" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-white/25 hover:bg-white/10 hover:text-white active:cursor-grabbing"><GripVertical size={16} /></button>}
                 <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                         {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
@@ -116,7 +116,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     };
     const rowProps = useMemo(() => ({
         songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex,
-        onDragStart: (index: number) => setDraggingIndex(index),
+        onDragStart: (index: number) => { setDraggingIndex(index); setDropIndex(index); },
         onDragOver: (index: number) => setDropIndex(index),
         onDrop: (index: number) => finishDrag(dropIndex ?? index),
     }), [songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex, dropIndex]);
@@ -144,7 +144,15 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     }, [currentSong, initialScrollOffset, listRef, songs]);
 
     return (
-        <div className="h-full min-h-0 w-full">
+        <div className="h-full min-h-0 w-full" onTouchMove={event => {
+            if (draggingIndex === null) return;
+            const touch = event.touches[0];
+            if (!touch) return;
+            const target = document.elementFromPoint(touch.clientX, touch.clientY)?.closest<HTMLElement>('[data-track-index]');
+            const index = Number(target?.dataset.trackIndex);
+            if (Number.isInteger(index) && index >= 0 && index < songs.length) setDropIndex(index);
+            event.preventDefault();
+        }} onTouchEnd={() => { if (draggingIndex !== null) finishDrag(dropIndex ?? draggingIndex); }} onTouchCancel={() => { setDraggingIndex(null); setDropIndex(null); }}>
             <List
                 listRef={listRef}
                 rowCount={songs.length}
