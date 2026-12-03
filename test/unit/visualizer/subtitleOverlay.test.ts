@@ -82,9 +82,9 @@ describe('VisualizerSubtitleOverlay content resolution', () => {
         expect(texts('romanization+translation', { activeLine: { ...activeLine, romanization: undefined } })).toEqual(['你好']);
     });
 
-    it('previews the upcoming lines for such a stack on a line with neither, unless it shows its rows only', () => {
+    it('does not preview upcoming lines when a stack has no content for the current line', () => {
         const bare = { ...activeLine, romanization: undefined, translation: undefined };
-        expect(resolve('romanization+translation', { activeLine: bare }).upcomingLines).toEqual([nextLine, lineAfterNext]);
+        expect(resolve('romanization+translation', { activeLine: bare }).upcomingLines).toEqual([]);
         const strict = resolve('romanization+translation|only', { activeLine: bare });
         expect(strict.rows).toEqual([]);
         expect(strict.upcomingLines).toEqual([]);
@@ -94,7 +94,7 @@ describe('VisualizerSubtitleOverlay content resolution', () => {
         const bare = { ...activeLine, romanization: undefined, translation: undefined };
         const content = resolve('translation+next', { activeLine: bare });
         expect(content.rows).toEqual([]);
-        expect(content.upcomingLines).toEqual([nextLine, lineAfterNext]);
+        expect(content.upcomingLines).toEqual([]);
 
         const strict = resolve('translation+next|only', { activeLine: bare });
         expect(strict.rows).toEqual([]);
@@ -136,12 +136,12 @@ describe('VisualizerSubtitleOverlay content resolution', () => {
         })).toEqual(['Hello']);
     });
 
-    it('previews the upcoming lines when a single row has nothing for the line', () => {
+    it('does not preview upcoming lines when a single row has nothing for the line', () => {
         const content = resolve('romanization', { activeLine: { ...activeLine, romanization: undefined } });
 
         expect(content.shouldRenderOverlay).toBe(true);
         expect(content.rows).toEqual([]);
-        expect(content.upcomingLines).toEqual([nextLine, lineAfterNext]);
+        expect(content.upcomingLines).toEqual([]);
     });
 
     it('shows nothing for such a line when the layout shows its rows only', () => {
