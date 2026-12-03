@@ -192,6 +192,8 @@ export const buildAppOverlaysModel = ({
     playerControlSlotSecondary,
     playerControlSlotContext,
     onCommitPlayerBottomBarOffset,
+    playbackRate,
+    onPlaybackRateChange,
 }: BuildAppOverlaysModelParams): AppOverlaysModel => {
     // Gated on stageTrackPillOnScreen (computed in App: display mode plus which page allows the
     // card) rather than on the view directly, so the countdown that feeds the "up next" preview
