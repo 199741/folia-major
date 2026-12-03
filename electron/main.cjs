@@ -7573,6 +7573,28 @@ ipcMain.handle('window-set-always-on-top', (event, enabled) => {
   return setMainWindowAlwaysOnTop(enabled);
 });
 
+ipcMain.handle('multi-display-list', createSenderGuardedHandler({
+  channel: 'multi-display-list',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: () => {
+    try {
+      const primaryId = screen.getPrimaryDisplay().id;
+      return screen.getAllDisplays().map((display, index) => ({
+        id: display.id,
+        index: index + 1,
+        label: display.label || `显示器 ${index + 1}`,
+        bounds: display.bounds,
+        workArea: display.workArea,
+        scaleFactor: display.scaleFactor,
+        primary: display.id === primaryId,
+        rotation: display.rotation,
+      }));
+    } catch (error) {
+      console.warn('[MultiDisplay] display enumeration failed:', error);
+      return [];
+    }
+  },
+}));
 ipcMain.handle('spout2-get-status', createSenderGuardedHandler({
   channel: 'spout2-get-status',
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
