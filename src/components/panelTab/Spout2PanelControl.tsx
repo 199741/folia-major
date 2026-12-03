@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, RadioTower } from 'lucide-react';
 
@@ -170,8 +170,7 @@ const Spout2PanelControl: React.FC = () => {
                 </span>
             </button>
 
-            <AnimatePresence>
-                {settingsOpen && createPortal(
+            {settingsOpen && createPortal(
                     <motion.div
                         ref={popupRef}
                         role="dialog"
@@ -266,7 +265,6 @@ const Spout2PanelControl: React.FC = () => {
                     </motion.div>,
                     document.body
                 )}
-            </AnimatePresence>
         </div>
     );
 };
