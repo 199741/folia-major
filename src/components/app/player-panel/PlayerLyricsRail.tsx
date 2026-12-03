@@ -1,8 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import type { Line, Theme, LyricData } from '../../../types';
-import type { LyricLineRule } from '../../../utils/lyrics/lyricLineRules';
-import type { LyricStaffAbsorbMode, LyricStaffPolicy } from '../../../utils/lyrics/staffCreditsPolicy';
-import LyricFilterSettingsModal, { type LyricFilterDraft } from '../../modal/LyricFilterSettingsModal';
+import type { Line, Theme } from '../../../types';
 
 type PlayerLyricsRailProps = {
     lines: Line[];
@@ -11,14 +8,6 @@ type PlayerLyricsRailProps = {
     theme: Theme;
     isDaylight: boolean;
     controls?: React.ReactNode;
-    currentSongTitle?: string | null;
-    initialRules: LyricLineRule[];
-    initialStaffPolicy: LyricStaffPolicy;
-    initialStaffMinDwellSeconds: number;
-    initialStaffAbsorbMode: LyricStaffAbsorbMode;
-    initialStaffPattern: string;
-    loadPreviewLyrics: () => Promise<LyricData | null>;
-    onSaveLyricFilter: (draft: LyricFilterDraft) => Promise<void> | void;
 };
 
 const formatTime = (seconds: number) => {
@@ -27,16 +16,12 @@ const formatTime = (seconds: number) => {
 };
 
 /** Fixed lyric column for the reference player workspace. It reads the same timed lines as the visualizer. */
-const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({
-    lines, currentLineIndex, onSeek, theme, isDaylight, controls,
-    currentSongTitle, initialRules, initialStaffPolicy, initialStaffMinDwellSeconds,
-    initialStaffAbsorbMode, initialStaffPattern, loadPreviewLyrics, onSaveLyricFilter,
-}) => {
+const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek, theme, isDaylight, controls }) => {
     const visibleLines = lines.map((line, originalIndex) => ({ line, originalIndex }));
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const activeLineRef = useRef<HTMLButtonElement>(null);
     const [isManualBrowsing, setIsManualBrowsing] = useState(false);
-    const [activeView, setActiveView] = useState<'lyrics' | 'controls' | 'filter'>('lyrics');
+    const [activeView, setActiveView] = useState<'lyrics' | 'controls'>('lyrics');
 
     const scrollToActiveLine = (behavior: ScrollBehavior = 'smooth') => {
         const container = scrollContainerRef.current;
@@ -70,37 +55,20 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({
         >
             <header className={`flex h-[72px] shrink-0 items-center justify-between gap-3 border-b px-3 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
                 <div className="min-w-0">
-                    <h2 className="text-[15px] font-semibold tracking-wide">{activeView === 'lyrics' ? '歌词' : activeView === 'controls' ? '播放器' : '歌词过滤'}</h2>
-                    <span className="text-[10px] text-zinc-500">{activeView === 'lyrics' ? (isManualBrowsing ? '浏览中' : `${lines.length} 行`) : activeView === 'controls' ? '播放控制与设置' : '过滤规则与预览'}</span>
+                    <h2 className="text-[15px] font-semibold tracking-wide">{activeView === 'lyrics' ? '歌词' : '播放器'}</h2>
+                    <span className="text-[10px] text-zinc-500">{activeView === 'lyrics' ? (isManualBrowsing ? '浏览中' : `${lines.length} 行`) : '播放控制与设置'}</span>
                 </div>
                 <div className={`flex shrink-0 rounded-lg p-1 ${isDaylight ? 'bg-black/[0.05]' : 'bg-white/[0.06]'}`}>
-                    <button type="button" disabled={activeView === 'filter'} onClick={() => setActiveView('lyrics')}
+                    <button type="button" onClick={() => setActiveView('lyrics')}
                         className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'lyrics' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>歌词</button>
-                    <button type="button" disabled={activeView === 'filter'} onClick={() => setActiveView('controls')}
+                    <button type="button" onClick={() => setActiveView('controls')}
                         className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'controls' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>控制</button>
-                    <button type="button" onClick={() => setActiveView('filter')}
-                        className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'filter' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>过滤</button>
                 </div>
             </header>
             {activeView === 'controls' ? (
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-embedded-controls">
                     {controls ?? <div className="p-4 text-xs text-zinc-500">播放器控制暂不可用</div>}
                 </div>
-            ) : activeView === 'filter' ? (
-                <LyricFilterSettingsModal
-                    isOpen
-                    isDaylight={isDaylight}
-                    currentSongTitle={currentSongTitle}
-                    initialRules={initialRules}
-                    initialStaffPolicy={initialStaffPolicy}
-                    initialStaffMinDwellSeconds={initialStaffMinDwellSeconds}
-                    initialStaffAbsorbMode={initialStaffAbsorbMode}
-                    initialStaffPattern={initialStaffPattern}
-                    loadPreviewLyrics={loadPreviewLyrics}
-                    onClose={() => setActiveView('lyrics')}
-                    onSave={onSaveLyricFilter}
-                    presentation="inline"
-                />
             ) : (
             <div
                 ref={scrollContainerRef}
