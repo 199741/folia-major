@@ -2131,7 +2131,6 @@ export default function App() {
         refreshQueuePrefetch: (song, previous, next) => refreshPrefetchAfterQueueEdit(song, previous, next, audioQuality),
     });
 
-    const spoutCaptureRef = useRef<HTMLDivElement>(null);
     const visualizerRendererModel = useVisualizerRendererModel({
         theme: visualizerTheme,
         subtitleTheme: visualizerSubtitleTheme,
@@ -2450,38 +2449,6 @@ export default function App() {
         hasLibraryOcclusionSettled,
         handoffKeepsVisualizer: wallHandoff.keepsVisualizer,
     });
-    useEffect(() => {
-        const publishBounds = () => {
-            const element = spoutCaptureRef.current;
-            if (!window.electron?.setSpout2CaptureBounds) return;
-            if (currentView !== 'player' || !shouldMountVisualizer || !element) {
-                void window.electron.setSpout2CaptureBounds(null);
-                return;
-            }
-            const rect = element.getBoundingClientRect();
-            if (rect.width < 16 || rect.height < 16) {
-                void window.electron.setSpout2CaptureBounds(null);
-                return;
-            }
-            void window.electron.setSpout2CaptureBounds({
-                x: rect.left,
-                y: rect.top,
-                width: rect.width,
-                height: rect.height,
-            });
-        };
-        publishBounds();
-        const element = spoutCaptureRef.current;
-        const observer = element ? new ResizeObserver(publishBounds) : null;
-        if (element && observer) observer.observe(element);
-        window.addEventListener('resize', publishBounds);
-        return () => {
-            observer?.disconnect();
-            window.removeEventListener('resize', publishBounds);
-            void window.electron?.setSpout2CaptureBounds?.(null);
-        };
-    }, [currentView, shouldMountVisualizer]);
-
     // 首页墙透出来的 visualizer 加模糊（bravais「墙后的画面」，stage 报告；只在首页墙露着时）。
     const libraryBackdropBlur = useLibraryPlayerOcclusionStore(state => selectLibraryPlayerBackdrop(state).blur);
     const blursVisualizerBackdrop = resolveVisualizerBackdropBlur({ shouldRevealHomeSurface, backdropBlur: libraryBackdropBlur });
@@ -2936,7 +2903,7 @@ export default function App() {
                 <PlayerBottomBarLayoutContext.Provider value={currentView === 'player'}>
                     {shouldMountVisualizer && (
                         currentView === 'player' ? (
-                            <div ref={spoutCaptureRef} className="relative aspect-video h-auto max-h-full w-[min(100%,177.7778cqh)] max-w-full flex-none">
+                            <div className="relative aspect-video h-auto max-h-full w-[min(100%,177.7778cqh)] max-w-full flex-none">
                                 <SceneHost {...visualizerRendererModel} songThemePair={songThemePair} animateStyleSwitch />
                             </div>
                         ) : (
