@@ -150,7 +150,7 @@ export interface DualTheme {
 
 export type ThemeMode = 'default' | 'ai' | 'custom';
 
-export type BuiltinVisualizerMode = 'classic' | 'cadenza' | 'partita' | 'fume' | 'monet';
+export type BuiltinVisualizerMode = 'classic' | 'cadenza' | 'partita' | 'fume' | 'monet' | 'tici';
 export type VisualizerMode = BuiltinVisualizerMode | (string & {});
 export type VisualizerFrameRate = 'off' | 120 | 90 | 60;
 
@@ -1205,7 +1205,28 @@ export interface LatentBackgroundTuning {
 
 export interface SoraBackgroundTuning {
   /** Skips the WebGL starfield and shows a static solid black (night) / white (daylight) frame. */
-  blank: boolean;
+  blank: booexport interface TiciTuning {
+  /** Number of lyric rows visible around the centered active line. */
+  rowCount: number;
+  /** Active lyric font size in CSS pixels. */
+  fontSize: number;
+  /** Vertical distance between adjacent lyric baselines in CSS pixels. */
+  lineSpacing: number;
+  /** Inactive lyric font size as a percentage of the active line. */
+  inactiveScale: number;
+  /** Smooth transition duration in seconds. */
+  scrollDuration: number;
+}
+
+export const DEFAULT_TICI_TUNING: TiciTuning = {
+  rowCount: 7,
+  fontSize: 42,
+  lineSpacing: 76,
+  inactiveScale: 75,
+  scrollDuration: 0.48,
+};
+
+lean;
 }
 
 export interface MonetTuning {
