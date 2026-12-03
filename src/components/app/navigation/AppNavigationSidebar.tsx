@@ -1,4 +1,5 @@
-import { House, ListMusic, Music2 } from 'lucide-react';
+import { House, ListMusic, Music2, Settings } from 'lucide-react';
+import { openSettings } from '../../../stores/useSettingsModalStore';
 import type { AppView } from '../../../stores/useAppViewStore';
 
 type AppNavigationSidebarProps = {
@@ -76,8 +77,21 @@ export default function AppNavigationSidebar({
                 })}
             </nav>
 
-            <div className={`mb-3 flex h-8 w-8 items-center justify-center rounded-full text-[9px] font-semibold tracking-wider ${isDaylight ? 'bg-black/[0.05] text-zinc-500' : 'bg-white/[0.06] text-zinc-500'}`}>
-                FM
+            <div className="mt-auto flex w-full flex-col items-center gap-2 px-2 pb-2">
+                <button
+                    type="button"
+                    onClick={() => openSettings('help')}
+                    aria-label="设置"
+                    title="设置"
+                    data-testid="app-settings-button"
+                    className={`flex h-12 w-full flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-medium transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 ${inactive}`}
+                >
+                    <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
+                    <span>设置</span>
+                </button>
+                <div className={`flex h-8 w-8 items-center justify-center rounded-full text-[9px] font-semibold tracking-wider ${isDaylight ? 'bg-black/[0.05] text-zinc-500' : 'bg-white/[0.06] text-zinc-500'}`}>
+                    FM
+                </div>
             </div>
         </aside>
     );
