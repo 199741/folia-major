@@ -2881,7 +2881,7 @@ function buildObsBrowserSourceUrl() {
 }
 
 function buildObsBrowserSourceStatus() {
-  const token = getObsBrowserSourceToken({ generateIfMissing: isObsBrowserSourceEnabled() });
+  const token = getObsBrowserSourceToken({ generateIfMissing: isObsBrowserSourceAvailable() });
   return {
     enabled: isObsBrowserSourceEnabled(),
     spoutEnabled: Boolean(spoutSender.getStatus().enabled),
