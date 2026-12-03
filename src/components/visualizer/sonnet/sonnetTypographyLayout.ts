@@ -372,12 +372,18 @@ export const resolveSonnetTypographyLayout = ({
         const decorations: typeof boxes = [];
         if (shotKind !== 'quiet-tableau' && shotKind !== 'poster-blocks') {
             const allHeroes = boxes.filter(b => b.isHero);
-            allHeroes.forEach((hBox, idx) => {
-                const proposedFontScale = Math.max(2.8, Math.min(hBox.fontScale * 3.5, 5.5));
-                const rotation = -0.15 + (idx % 2 === 0 ? 0 : 0.05);
-                const scaleRatio = proposedFontScale / Math.max(hBox.fontScale, 0.001);
-                const rawWidth = hBox.measuredWidth * scaleRatio;
-                const rawHeight = hBox.measuredHeight * scaleRatio;
+            const fitDecoration = (
+                source: typeof boxes[number],
+                proposedFontScale: number,
+                x: number,
+                y: number,
+                rotation: number,
+                enterX: number,
+                enterY: number,
+            ) => {
+                const scaleRatio = proposedFontScale / Math.max(source.fontScale, 0.001);
+                const rawWidth = source.measuredWidth * scaleRatio;
+                const rawHeight = source.measuredHeight * scaleRatio;
                 const rotatedWidth = Math.abs(Math.cos(rotation)) * rawWidth + Math.abs(Math.sin(rotation)) * rawHeight;
                 const rotatedHeight = Math.abs(Math.sin(rotation)) * rawWidth + Math.abs(Math.cos(rotation)) * rawHeight;
                 // Decorative echoes used to multiply hero typography without fitting the result
@@ -395,39 +401,46 @@ export const resolveSonnetTypographyLayout = ({
                 const fittedRotatedHeight = rotatedHeight * fitScale;
                 const marginX = fittedRotatedWidth / 2 + width * 0.06;
                 const marginY = fittedRotatedHeight / 2 + height * 0.06;
-                decorations.push({
-                    ...hBox,
+                return {
+                    ...source,
                     isHero: false,
                     role: 'decoration' as any,
                     fontScale,
                     measuredWidth,
                     measuredHeight,
                     vertical: false,
-                    x: clamp(hBox.x - width * (0.1 - idx * 0.03), marginX, width - marginX),
-                    y: clamp(hBox.y - height * (0.05 - idx * 0.02), marginY, height - marginY),
+                    x: clamp(x, marginX, width - marginX),
+                    y: clamp(y, marginY, height - marginY),
                     rotation,
-                    enterX: -width * 0.02,
-                    enterY: -height * 0.02,
-                });
+                    enterX,
+                    enterY,
+                };
+            };
+
+            allHeroes.forEach((hBox, idx) => {
+                decorations.push(fitDecoration(
+                    hBox,
+                    Math.max(2.8, Math.min(hBox.fontScale * 3.5, 5.5)),
+                    hBox.x - width * (0.1 - idx * 0.03),
+                    hBox.y - height * (0.05 - idx * 0.02),
+                    -0.15 + (idx % 2 === 0 ? 0 : 0.05),
+                    -width * 0.02,
+                    -height * 0.02,
+                ));
             });
             if (boxes.length > 1 && allHeroes.length > 0) {
                 const dec2 = boxes[boxes.length - 1].isHero ? boxes[0] : boxes[boxes.length - 1];
-                decorations.push({
-                    ...dec2,
-                    isHero: false,
-                    role: 'decoration' as any,
-                    fontScale: Math.max(1.8, Math.min(allHeroes[0].fontScale * 2.2, 3.5)),
-                    vertical: false,
-                    x: allHeroes[0].x + width * 0.25,
-                    y: allHeroes[0].y + height * 0.15,
-                    rotation: 0.08,
-                    enterX: width * 0.05,
-                    enterY: height * 0.05,
-                });
+                decorations.push(fitDecoration(
+                    dec2,
+                    Math.max(1.8, Math.min(allHeroes[0].fontScale * 2.2, 3.5)),
+                    allHeroes[0].x + width * 0.25,
+                    allHeroes[0].y + height * 0.15,
+                    0.08,
+                    width * 0.02,
+                    height * 0.02,
+                ));
             }
         }
-
-        boxes.unshift(...decorations);
     }
 
     return boxes.map(box => ({
