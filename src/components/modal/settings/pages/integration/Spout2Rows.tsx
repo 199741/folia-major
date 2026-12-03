@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Row, Status, Toggle, Value } from '../../../kit';
+import { Row, Status, Toggle, Value } from '../../kit';
 
 // The Windows Spout2 sender is a separate process: a failure there never takes down the player.
 type SpoutStatus = {
