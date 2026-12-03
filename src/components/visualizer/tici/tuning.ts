@@ -30,6 +30,5 @@ export default defineVisualizerTuning<TiciTuning>({
         key: 'tici_tuning',
         read: normalize,
         merge: (held, patch) => normalize({ ...held, ...patch }),
-        resetNotice: 'notifications.ticiReset',
     },
 });
