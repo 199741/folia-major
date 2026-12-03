@@ -388,13 +388,23 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                             onRemove={index => {
                                 const song = likedSongs[index];
                                 if (!song) return;
+                                const source = getPlaybackSourceRef(song);
+                                const sourceName = hasProviderAccount
+                                    ? (activeProvider === 'netease' ? '网易云音乐' : activeProvider === 'qq' ? 'QQ 音乐' : activeProvider)
+                                    : 'Folia';
+                                if (!window.confirm(`确定从 ${sourceName}「我喜欢」中移除《${song.name}》吗？`)) return;
                                 if (!hasProviderAccount && favorite?.id) {
-                                    void setFoliaSongFavorite(song, false).catch(error => console.error('[PlayerPanel] Failed to remove Folia favorite:', error));
+                                    void setFoliaSongFavorite(song, false).catch(error => {
+                                        console.error('[PlayerPanel] Failed to remove Folia favorite:', error);
+                                        window.alert('移除收藏失败，请稍后重试');
+                                    });
                                     return;
                                 }
-                                const source = getPlaybackSourceRef(song);
                                 if (hasProviderAccount && source.kind === 'online' && source.providerId === activeProvider && omni.canLikeSong(song)) {
-                                    void omni.likeSong(song, false).catch(error => console.error('[PlayerPanel] Failed to remove provider favorite:', error));
+                                    void omni.likeSong(song, false).catch(error => {
+                                        console.error('[PlayerPanel] Failed to remove provider favorite:', error);
+                                        window.alert('平台取消收藏失败，请检查网络或登录状态后重试');
+                                    });
                                 }
                             }}
                             storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`}
