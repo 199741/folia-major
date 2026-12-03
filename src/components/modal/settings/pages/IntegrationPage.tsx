@@ -9,6 +9,7 @@ import NavidromeRows from './integration/NavidromeRows';
 import { O, SERVICES, STREAMING } from './integration/options';
 import { DesktopStageRows, WebStageRows } from './integration/StageModeRows';
 import SyncServerRows from './integration/SyncServerRows';
+import Spout2Rows from './integration/Spout2Rows';
 import { useSettingsPage } from './settingsPageContext';
 
 // src/components/modal/settings/pages/IntegrationPage.tsx
@@ -73,6 +74,7 @@ const IntegrationPage: React.FC = () => {
             </Group>
 
             <Group def={STREAMING}>
+                {isElectron && <Spout2Rows />}
                 <Row option={O.transparentBackground} hint={t('options.transparentPlayerBackgroundDesc')}>
                     <Toggle checked={transparentPlayerBackground} onChange={onToggleTransparentPlayerBackground} />
                 </Row>
