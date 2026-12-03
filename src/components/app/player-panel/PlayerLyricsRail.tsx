@@ -74,9 +74,9 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({
                     <span className="text-[10px] text-zinc-500">{activeView === 'lyrics' ? (isManualBrowsing ? '浏览中' : `${lines.length} 行`) : activeView === 'controls' ? '播放控制与设置' : '过滤规则与预览'}</span>
                 </div>
                 <div className={`flex shrink-0 rounded-lg p-1 ${isDaylight ? 'bg-black/[0.05]' : 'bg-white/[0.06]'}`}>
-                    <button type="button" onClick={() => setActiveView('lyrics')}
+                    <button type="button" disabled={activeView === 'filter'} onClick={() => setActiveView('lyrics')}
                         className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'lyrics' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>歌词</button>
-                    <button type="button" onClick={() => setActiveView('controls')}
+                    <button type="button" disabled={activeView === 'filter'} onClick={() => setActiveView('controls')}
                         className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'controls' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>控制</button>
                     <button type="button" onClick={() => setActiveView('filter')}
                         className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'filter' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>过滤</button>
