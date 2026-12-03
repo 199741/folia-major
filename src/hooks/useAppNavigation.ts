@@ -267,7 +267,6 @@ export function useAppNavigation() {
 
         window.addEventListener('popstate', handlePopState);
         return () => {
-            cancelDeferredLattice();
             finishCollectionTraversal();
             window.removeEventListener('popstate', handlePopState);
         };
