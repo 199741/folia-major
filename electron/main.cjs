@@ -52,6 +52,7 @@ const {
 const wallpaperWatchdogModule = require('./wallpaper/wallpaperWatchdog.cjs');
 const { requestWallpaperEntryConfirmation } = require('./wallpaper/wallpaperEntryRequest.cjs');
 const windowsWallpaperModule = require('./wallpaper/windowsWallpaperController.cjs');
+const { createSpoutSenderController } = require('./spoutSenderController.cjs');
 const { createWindowsWallpaperTargetResolver } = require('./wallpaper/windowsWallpaperTarget.cjs');
 const { createWindowsWallpaperMouseInjector } = require('./wallpaper/windowsWallpaperMouse.cjs');
 const macWallpaperModule = require('./wallpaper/macWallpaperController.cjs');
@@ -2559,6 +2560,21 @@ installCrashHandlers({
 
 
 let mainWindow = null;
+const spoutSender = createSpoutSenderController({
+  app,
+  spawn,
+  nativeImage,
+  screen,
+  getMainWindow: () => mainWindow,
+  resolveSenderPath: () => {
+    const override = process.env.FOLIA_SPOUT_SENDER_PATH;
+    if (override) return fs.existsSync(override) ? override : null;
+    const candidate = app.isPackaged
+      ? path.join(process.resourcesPath, 'folia-spout-sender.exe')
+      : path.join(app.getAppPath(), 'build', 'folia-spout-sender.exe');
+    return fs.existsSync(candidate) ? candidate : null;
+  },
+});
 let modSystem = null;
 // macOS only; off macOS every call on it does nothing.
 const macDockMenu = createMacDockMenu({
@@ -7548,6 +7564,27 @@ ipcMain.handle('window-set-always-on-top', (event, enabled) => {
 
   return setMainWindowAlwaysOnTop(enabled);
 });
+
+ipcMain.handle('spout2-get-status', createSenderGuardedHandler({
+  channel: 'spout2-get-status',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: () => spoutSender.getStatus(),
+}));
+ipcMain.handle('spout2-start', createSenderGuardedHandler({
+  channel: 'spout2-start',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: () => spoutSender.start(),
+}));
+ipcMain.handle('spout2-stop', createSenderGuardedHandler({
+  channel: 'spout2-stop',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: () => spoutSender.stop(),
+}));
+ipcMain.handle('spout2-set-capture-bounds', createSenderGuardedHandler({
+  channel: 'spout2-set-capture-bounds',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: (_event, bounds) => spoutSender.setBounds(bounds),
+}));
 
 ipcMain.handle('obs-browser-source-get-status', createSenderGuardedHandler({
   channel: 'obs-browser-source-get-status',
