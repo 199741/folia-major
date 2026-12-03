@@ -238,6 +238,10 @@ contextBridge.exposeInMainWorld('electron', {
         ipcRenderer.on('main-window-click-through-changed', listener);
         return () => ipcRenderer.removeListener('main-window-click-through-changed', listener);
     },
+    getSpout2Status: () => ipcRenderer.invoke('spout2-get-status'),
+    startSpout2: () => ipcRenderer.invoke('spout2-start'),
+    stopSpout2: () => ipcRenderer.invoke('spout2-stop'),
+    setSpout2CaptureBounds: (bounds) => ipcRenderer.invoke('spout2-set-capture-bounds', bounds),
     getObsBrowserSourceStatus: () => ipcRenderer.invoke('obs-browser-source-get-status'),
     setObsBrowserSourceEnabled: (enabled) => ipcRenderer.invoke('obs-browser-source-set-enabled', enabled),
     regenerateObsBrowserSourceToken: () => ipcRenderer.invoke('obs-browser-source-regenerate-token'),
