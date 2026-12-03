@@ -48,6 +48,7 @@ type PanelShellProps = {
     handle: React.ReactNode;
     /** The open tab's body. It may use --pn-tab-room, the height it can take before it scrolls here. */
     children: React.ReactNode;
+    embedded?: boolean;
 };
 
 type PanelSurfaceProps = Omit<PanelShellProps, 'isOpen' | 'handle'> & {
@@ -57,9 +58,10 @@ type PanelSurfaceProps = Omit<PanelShellProps, 'isOpen' | 'handle'> & {
     layoutRef: (element: HTMLElement | null) => void;
     /** Tells the player layout that the surface moved. */
     onLayoutUpdate: () => void;
+    embedded?: boolean;
 };
 
-const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, children, isDocked, layoutRef, onLayoutUpdate }) => {
+const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, children, isDocked, layoutRef, onLayoutUpdate, embedded = false }) => {
     const reduced = useKitReducedMotion();
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
     // What is under the surface: the handle, or a small gap. A variable, so the two heights below follow it at once.
@@ -102,7 +104,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
             exit={{ ...away, transition: kitTransition('move', reduced) }}
             data-testid="floating-player-panel-surface"
             data-still={isStill || undefined}
-            className="st-window pointer-events-auto @container hide-scrollbar flex w-[360px] max-w-[calc(100vw-2rem)] flex-col overflow-y-auto overflow-x-hidden rounded-[20px] bg-[var(--pn-glass)] text-[color:var(--st-t1)] shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3] [&[data-still]_*]:transition-none"
+            className={`st-window pointer-events-auto @container hide-scrollbar flex min-h-0 flex-col overflow-y-auto overflow-x-hidden bg-[var(--pn-glass)] text-[color:var(--st-t1)] [&[data-still]_*]:transition-none ${embedded ? "h-full w-full max-h-full rounded-none shadow-none backdrop-blur-none" : "w-[360px] max-w-[calc(100vw-2rem)] rounded-[20px] shadow-[var(--pn-shadow)] backdrop-blur-[40px] backdrop-saturate-[1.3]"}`}
             style={{
                 ...panelTokens(isDaylight, theme, reduced),
                 '--pn-under': `${underPx}px`,
@@ -112,9 +114,9 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                 '--pn-tab-room': `calc(var(--pn-room) - ${FOLDED_PX + BODY_TOP_PX.gap + BODY_TOP_PX.line + BODY_TOP_PX.under}px)`,
                 // The tab's body shrinks and scrolls first. Only a window too short for the cover
                 // tab's least height makes the surface itself scroll, so the tab row stays in reach.
-                maxHeight,
+                maxHeight: embedded ? '100%' : maxHeight,
                 padding: PADDING_PX,
-                marginBottom: underPx,
+                marginBottom: embedded ? 0 : underPx,
                 // The centre of the handle, at the surface's right end. Docked on the compact capsule the
                 // 40px handle sits 8px in from the capsule's right edge, its centre 38px under the surface.
                 transformOrigin: isDocked
@@ -152,7 +154,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
     );
 };
 
-const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) => {
+const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, embedded = false, ...surface }) => {
     const bottomBarBottomPx = usePlayerBottomBarBottomPx(PLAYER_SUBTITLE_BOTTOM_PX);
     const { ref: layoutRef, invalidate: invalidateLayout } = usePlayerOverlayObstacle('floating-player-panel', 'panel');
     // 紧凑档（progress-bar v3）：按钮挂在胶囊右端，面板从胶囊右端长出来，右边和胶囊对齐、底边在胶囊顶上
@@ -162,6 +164,14 @@ const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, ...surface }) =
         useBottomDockStore.getState().setCompanionOpen('floating-player-panel', isOpen);
         return () => useBottomDockStore.getState().setCompanionOpen('floating-player-panel', false);
     }, [isOpen]);
+
+    if (embedded) {
+        return (
+            <div className="flex h-full min-h-0 w-full flex-col overflow-hidden" onClick={(e) => e.stopPropagation()}>
+                <PanelSurface {...surface} isDocked={false} embedded layoutRef={() => {}} onLayoutUpdate={() => {}} />
+            </div>
+        );
+    }
 
     return (
         <motion.div
