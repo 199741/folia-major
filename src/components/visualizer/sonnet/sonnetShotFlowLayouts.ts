@@ -40,8 +40,8 @@ export const resolveSonnetFlowGaps = (baseFontSize: number) => {
 };
 
 // Runs a placement pass at shrinking global scales until every measured box sits
-// inside the stage safe area. All roles shrink together, so the hero > semi-hero >
-// support hierarchy and the "supports never upscale" rule survive every retry.
+// inside the stage safe area. Bounds include rotation, and an emergency uniform fit
+// handles unusually long lines that still exceed the final retry.
 export const placeWithGlobalFit = <T extends SonnetFlowLayoutBox>(
     ctx: SonnetFlowLayoutContext<T>,
     place: (globalScale: number) => void,
@@ -51,8 +51,22 @@ export const placeWithGlobalFit = <T extends SonnetFlowLayoutBox>(
         measuredWidth: box.measuredWidth,
         measuredHeight: box.measuredHeight,
     }));
-    const safeHalfW = ctx.width * 0.48;
-    const safeHalfH = ctx.height * 0.46;
+    const safeHalfW = ctx.width * 0.44;
+    const safeHalfH = ctx.height * 0.42;
+    const getExtents = () => ctx.boxes.map(box => {
+        const cos = Math.abs(Math.cos(box.rotation || 0));
+        const sin = Math.abs(Math.sin(box.rotation || 0));
+        const rotatedWidth = cos * box.measuredWidth + sin * box.measuredHeight;
+        const rotatedHeight = sin * box.measuredWidth + cos * box.measuredHeight;
+        return {
+            x: Math.abs(box.x) + rotatedWidth / 2,
+            y: Math.abs(box.y) + rotatedHeight / 2,
+        };
+    });
+    const fits = () => getExtents().every(bounds => (
+        bounds.x <= safeHalfW + 0.5 && bounds.y <= safeHalfH + 0.5
+    ));
+
     for (const globalScale of [1, 0.92, 0.84, 0.76, 0.68, 0.6, 0.52]) {
         ctx.boxes.forEach((box, index) => {
             box.fontScale = snapshot[index].fontScale * globalScale;
@@ -60,11 +74,25 @@ export const placeWithGlobalFit = <T extends SonnetFlowLayoutBox>(
             box.measuredHeight = snapshot[index].measuredHeight * globalScale;
         });
         place(globalScale);
-        const fits = ctx.boxes.every(box => (
-            Math.abs(box.x) + box.measuredWidth / 2 <= safeHalfW + 0.5
-            && Math.abs(box.y) + box.measuredHeight / 2 <= safeHalfH + 0.5
-        ));
-        if (fits) return;
+        if (fits()) return;
+    }
+
+    // Never leave the final retry overflowing: shrink the entire composition,
+    // including its offsets, so the original hierarchy and arrangement remain intact.
+    const extents = getExtents();
+    const maxX = Math.max(1, ...extents.map(bounds => bounds.x));
+    const maxY = Math.max(1, ...extents.map(bounds => bounds.y));
+    const emergencyScale = Math.min(1, safeHalfW / maxX, safeHalfH / maxY);
+    if (emergencyScale < 1) {
+        ctx.boxes.forEach(box => {
+            box.fontScale *= emergencyScale;
+            box.measuredWidth *= emergencyScale;
+            box.measuredHeight *= emergencyScale;
+            box.x *= emergencyScale;
+            box.y *= emergencyScale;
+            box.enterX *= emergencyScale;
+            box.enterY *= emergencyScale;
+        });
     }
 };
 
