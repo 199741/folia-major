@@ -51,6 +51,7 @@ interface LyricFilterSettingsModalProps {
     loadPreviewLyrics: () => Promise<LyricData | null>;
     onClose: () => void;
     onSave: (draft: LyricFilterDraft) => Promise<void> | void;
+    presentation?: 'sheet' | 'inline';
 }
 
 type PaneTab = 'song' | 'library';
@@ -86,6 +87,7 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
     loadPreviewLyrics,
     onClose,
     onSave,
+    presentation = 'sheet',
 }) => {
     const { t } = useTranslation();
     const [draftRules, setDraftRules] = useState<LyricLineRule[]>(initialRules);
@@ -255,32 +257,11 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
 
     const saveDisabled = Boolean(staffPatternError) || hasUncheckedRule || isSaving;
 
-    return (
-        <Sheet
-            isOpen={isOpen}
-            onClose={requestClose}
-            isDaylight={isDaylight}
-            closeDisabled={isSaving}
-            size="xl"
-            body="panes"
-            title={t('lyricFilter.title')}
-            footerNote={footerNote}
-            footer={(
-                <>
-                    <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
-                    <SheetButton
-                        variant="primary"
-                        disabled={saveDisabled}
-                        onClick={handleSave}
-                    >
-                        {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
-                    </SheetButton>
-                </>
-            )}
-        >
+    const editorContent = (
+        <>
             {/* Side by side; one above the other in a window too narrow for both. */}
-            <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
-                <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-[var(--st-line)] bg-[var(--st-pv)] md:border-b-0 md:border-r">
+            <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${presentation === 'inline' ? '' : 'md:flex-row'}`}>
+                <div className={`flex min-h-0 min-w-0 flex-1 flex-col border-b border-[var(--st-line)] bg-[var(--st-pv)] ${presentation === 'inline' ? 'min-h-[220px]' : 'md:border-b-0 md:border-r'}`}>
                     <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 pt-4 text-[13px]">
                         <Segmented
                             value={tab}
@@ -331,7 +312,7 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                     />
                 </div>
 
-                <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:w-[500px] md:flex-none">
+                <div className={`st-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 ${presentation === 'inline' ? 'min-h-[260px]' : 'md:w-[500px] md:flex-none'}`}>
                     <LyricRuleList
                         rules={draftRules}
                         songLines={songLines}
@@ -352,7 +333,10 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                     />
                 </div>
             </div>
-
+        </>
+    );
+    const unsavedDialog = (
+        <>
             {/* Drawn over the window. Closing this question goes back to it; only 不保存 drops the changes. */}
             <ThemedDialog
                 isOpen={isAskingToSave}
@@ -370,6 +354,55 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                     </>
                 )}
             />
+        </>
+    );
+    const footerActions = (
+        <>
+            <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
+            <SheetButton variant="primary" disabled={saveDisabled} onClick={handleSave}>
+                {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
+            </SheetButton>
+        </>
+    );
+
+    return presentation === 'inline' ? (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-lyric-filter-panel">
+            <div className="shrink-0 border-b border-white/[0.08] px-4 py-3">
+                <div className="text-sm font-semibold text-[color:var(--st-t1)]">{t('lyricFilter.title')}</div>
+                <div className="mt-1 text-[11px] text-[color:var(--st-t3)]">{footerNote}</div>
+            </div>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{editorContent}</div>
+            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--st-line)] px-3 py-3">
+                {footerActions}
+            </div>
+            {unsavedDialog}
+        </div>
+    ) : (
+        <Sheet
+            isOpen={isOpen}
+            onClose={requestClose}
+            isDaylight={isDaylight}
+            closeDisabled={isSaving}
+            size="xl"
+            body="panes"
+            title={t('lyricFilter.title')}
+            footerNote={footerNote}
+            footer={(
+                <>
+                    <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
+                    <SheetButton
+                        variant="primary"
+                        disabled={saveDisabled}
+                        onClick={handleSave}
+                    >
+                        {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
+                    </SheetButton>
+                </>
+            )}
+        >
+
+            {editorContent}
+            {unsavedDialog}
         </Sheet>
     );
 };
