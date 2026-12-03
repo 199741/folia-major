@@ -78,6 +78,7 @@ export const IPC_CHANNELS = {
     'remote-control-get-window-settings': { level: 'first-party', why: '现状：有来源校验' },
     'multi-display-list': { level: 'first-party', why: '读取本机显示器布局，供独立视觉输出定位（主窗口来源校验）' },
     'visual-output-window-close': { level: 'first-party', why: '关闭用户创建的独立视觉输出窗口（主窗口来源校验）' },
+    'visual-output-window-set-mode': { level: 'first-party', why: '为指定独立视觉窗口切换视觉样式（主窗口来源校验）' },
     'visual-output-window-open': { level: 'first-party', why: '在指定显示器创建独立视觉输出窗口（主窗口来源校验）' },
     'visual-output-windows-list': { level: 'first-party', why: '读取独立视觉输出窗口列表（主窗口来源校验）' },
     'remote-control-open': { level: 'first-party', why: '现状：有来源校验' },

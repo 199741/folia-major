@@ -5,7 +5,7 @@ import VisualizerRenderer from '../visualizer/VisualizerRenderer';
 import ObsNowPlayingCard from './ObsNowPlayingCard';
 import { useObsSourceLanguage } from './useObsSourceLanguage';
 import { NO_LYRIC_LINES } from '../../utils/lyrics/noLyricLines';
-import { PlayerState } from '../../types';
+import { PlayerState, type VisualizerMode } from '../../types';
 import type { ObsBrowserSourceAudio, ObsBrowserSourceClock, ObsBrowserSourceConfig } from '../../types/obsBrowserSource';
 import { findLatestActiveLineIndex } from '../../utils/appPlaybackHelpers';
 import { buildObsBrowserSourceConfigSignature, resolveObsBrowserSourceClockTime } from '../../utils/obsBrowserSource';
@@ -22,12 +22,16 @@ const buildEventSourceUrl = () => {
     const baseUrl = devPort ? `http://127.0.0.1:${devPort}` : window.location.origin;
     const url = new URL('/obs/events', baseUrl);
     url.searchParams.set('token', token);
+    const visualOutputId = params.get('visualOutputId');
+    if (visualOutputId) url.searchParams.set('visualOutputId', visualOutputId);
     return url.toString();
 };
 
 const ObsBrowserSourceApp: React.FC = () => {
     const { t } = useTranslation();
     const [config, setConfig] = useState<ObsBrowserSourceConfig | null>(null);
+    const [visualizerModeOverride, setVisualizerModeOverride] = useState<VisualizerMode | null>(null);
+    const visualOutputId = new URLSearchParams(window.location.search).get('visualOutputId');
     const [connected, setConnected] = useState(false);
     const [currentLineIndex, setCurrentLineIndex] = useState(-1);
     const [playbackState, setPlaybackState] = useState<PlayerState>(PlayerState.IDLE);
@@ -126,6 +130,11 @@ const ObsBrowserSourceApp: React.FC = () => {
             configSignatureRef.current = nextSignature;
             setConfig(nextConfig);
         });
+        eventSource.addEventListener('visual-output-settings', event => {
+            const next = JSON.parse((event as MessageEvent).data) as { id?: string; visualizerMode?: string | null };
+            if (!visualOutputId || next.id !== visualOutputId) return;
+            setVisualizerModeOverride((next.visualizerMode as VisualizerMode | null) ?? null);
+        });
         eventSource.addEventListener('clock', event => {
             const nextClock = JSON.parse((event as MessageEvent).data) as ObsBrowserSourceClock;
             clockRef.current = nextClock;
@@ -198,7 +207,7 @@ const ObsBrowserSourceApp: React.FC = () => {
             }}
         >
             <VisualizerRenderer
-                mode={config.visualizerMode}
+                mode={visualizerModeOverride ?? config.visualizerMode}
                 visualizerTunings={config.visualizerTunings}
                 currentTime={currentTime}
                 duration={duration}

@@ -5104,7 +5104,11 @@ function broadcastObsBrowserSourceEvent(eventName, payload) {
   }
 }
 
-function sendObsBrowserSourceBootstrapEvents(res) {
+function sendObsBrowserSourceBootstrapEvents(res, visualOutputId = null) {
+  if (visualOutputId) {
+    const output = visualOutputWindows.get(visualOutputId);
+    if (output) sendObsEvent(res, 'visual-output-settings', { id: output.id, visualizerMode: output.visualizerMode ?? null });
+  }
   if (latestObsBrowserSourceConfig) {
     sendObsEvent(res, 'config', latestObsBrowserSourceConfig);
   }
@@ -5174,7 +5178,7 @@ async function handleObsBrowserSourceHttpRequest(req, res) {
     });
     res.write(': connected\n\n');
     obsBrowserSourceClients.add(res);
-    sendObsBrowserSourceBootstrapEvents(res);
+    sendObsBrowserSourceBootstrapEvents(res, requestUrl.searchParams.get('visualOutputId'));
     broadcastObsBrowserSourceStatus();
 
     req.on('close', () => {
@@ -5195,6 +5199,8 @@ async function handleObsBrowserSourceHttpRequest(req, res) {
       devUrl.searchParams.set('obs', '1');
       devUrl.searchParams.set('token', requestUrl.searchParams.get('token') || '');
       devUrl.searchParams.set('obsPort', String(getConfiguredObsBrowserSourcePort()));
+      const visualOutputId = requestUrl.searchParams.get('visualOutputId');
+      if (visualOutputId) devUrl.searchParams.set('visualOutputId', visualOutputId);
       res.writeHead(302, { Location: devUrl.toString() });
       res.end();
       return;
@@ -7591,6 +7597,7 @@ function getVisualOutputWindowSnapshots() {
       displayLabel: displayIndex >= 0 ? (displays[displayIndex].label || ('显示器 ' + (displayIndex + 1))) : '显示器已断开',
       visible: entry.window.isVisible(),
       bounds: entry.window.getBounds(),
+      visualizerMode: entry.visualizerMode ?? null,
     };
   });
 }
@@ -7622,7 +7629,7 @@ async function openVisualOutputWindow(displayId) {
     title: 'Folia Visual Output · 屏幕 ' + displayIndex,
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
-  visualOutputWindows.set(id, { id, displayId: targetDisplay.id, window: win });
+  visualOutputWindows.set(id, { id, displayId: targetDisplay.id, visualizerMode: null, window: win });
   win.on('closed', () => {
     visualOutputWindows.delete(id);
     void syncObsBrowserSourceServerState();
@@ -7650,6 +7657,20 @@ ipcMain.handle('visual-output-window-open', createSenderGuardedHandler({
   channel: 'visual-output-window-open',
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
   handler: (_event, displayId) => openVisualOutputWindow(displayId),
+}));
+ipcMain.handle('visual-output-window-set-mode', createSenderGuardedHandler({
+  channel: 'visual-output-window-set-mode',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: (_event, id, mode) => {
+    const entry = visualOutputWindows.get(String(id));
+    if (!entry || entry.window.isDestroyed()) return false;
+    if (mode !== null && (typeof mode !== 'string' || !mode.trim() || mode.length > 128)) {
+      throw new Error('无效的视觉样式。');
+    }
+    entry.visualizerMode = mode;
+    broadcastObsBrowserSourceEvent('visual-output-settings', { id: entry.id, visualizerMode: mode });
+    return getVisualOutputWindowSnapshots();
+  },
 }));
 ipcMain.handle('visual-output-window-close', createSenderGuardedHandler({
   channel: 'visual-output-window-close',

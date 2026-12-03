@@ -951,8 +951,8 @@ declare global {
       getMainWindowAlwaysOnTop: () => Promise<boolean>;
       setMainWindowAlwaysOnTop: (enabled: boolean) => Promise<boolean>;
       onMainWindowClickThroughChanged: (callback: (state: ElectronMainWindowClickThroughState) => void) => () => void;
-      getVisualOutputWindows: () => Promise<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean; bounds: { x: number; y: number; width: number; height: number } }>>;
-      openVisualOutputWindow: (displayId: number) => Promise<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean; bounds: { x: number; y: number; width: number; height: number } }>>;
+      getVisualOutputWindows: () => Promise<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean; bounds: { x: number; y: number; width: number; height: number }; visualizerMode: string | null }>>;
+      openVisualOutputWindow: (displayId: number) => Promise<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean; bounds: { x: number; y: number; width: number; height: number }; visualizerMode: string | null }>>;
       closeVisualOutputWindow: (id: string) => Promise<boolean>;
       getMultiDisplayList: () => Promise<Array<{
         id: number;
