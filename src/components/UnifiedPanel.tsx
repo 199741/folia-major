@@ -15,7 +15,6 @@ import TabDock from './panelTab/shell/TabDock';
 import type { OnlineLyricsState } from '../types';
 import type { AudioQualityPreference } from '../types/onlineMusic';
 import type { ThemeSourceModel } from '../hooks/themeControllerState';
-import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsPlaylist } from '../utils/queueReorder';
 import { usePlayerPanelTabShortcut } from '../hooks/usePlayerPanelTabShortcut';
 import { countRender } from '../dev/renderCount';
@@ -197,7 +196,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         showOpenPanelCloseButton,
         isPanelGuideHotspotActive = false,
         hideToggleButton = false,
-        isStageContext = false,
         onOpenSettings,
         onOpenCommandPalette,
         isCommandPaletteOpen = false,
