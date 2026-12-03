@@ -1,6 +1,6 @@
 // packaging/windows/spout-sender/src/main.rs
 // Standalone Spout2 sender for Folia Major. The Electron main process owns this child process
-// and streams tightly packed RGBA frames to stdin. Keeping the Spout SDK in a separate process
+// and streams tightly packed BGRA frames to stdin. Keeping the Spout SDK in a separate process
 // isolates native GPU/driver failures from the Electron main process.
 //
 // stdin protocol: tightly packed BGRA frames, exactly width * height * 4 bytes per frame.
