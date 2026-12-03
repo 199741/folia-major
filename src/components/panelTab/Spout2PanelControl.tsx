@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, RadioTower } from 'lucide-react';
 
 type SpoutStatus = {
@@ -26,6 +27,7 @@ const Spout2PanelControl: React.FC = () => {
     }>>([]);
     const [selectedDisplayId, setSelectedDisplayId] = useState<number | null>(null);
     const settingsRef = useRef<HTMLDivElement>(null);
+    const popupRef = useRef<HTMLDivElement>(null);
     const supported = window.electron?.platform === 'win32';
 
     const refresh = useCallback(async () => {
@@ -50,7 +52,7 @@ const Spout2PanelControl: React.FC = () => {
     useEffect(() => {
         if (!settingsOpen) return;
         const closeOnOutside = (event: PointerEvent) => {
-            if (event.target instanceof Node && !settingsRef.current?.contains(event.target)) {
+            if (event.target instanceof Node && !settingsRef.current?.contains(event.target) && !popupRef.current?.contains(event.target)) {
                 setSettingsOpen(false);
             }
         };
@@ -169,8 +171,9 @@ const Spout2PanelControl: React.FC = () => {
             </button>
 
             <AnimatePresence>
-                {settingsOpen && (
+                {settingsOpen && createPortal(
                     <motion.div
+                        ref={popupRef}
                         role="dialog"
                         aria-label="输出信号与屏幕设置"
                         initial={{ opacity: 0, y: 7, scale: 0.98 }}
@@ -260,7 +263,8 @@ const Spout2PanelControl: React.FC = () => {
                                 })}
                             </div>
                         </section>
-                    </motion.div>
+                    </motion.div>,
+                    document.body
                 )}
             </AnimatePresence>
         </div>
