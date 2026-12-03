@@ -1,22 +1,21 @@
 import { useEffect } from 'react';
-import type { PanelTab } from '../components/UnifiedPanel';
 import { hasBlockingWindow } from '../utils/keyboardTargets';
 
 // src/hooks/usePlayerPanelTabShortcut.ts
 // Cycles through the tabs that are currently available in the open player panel.
 
-type UsePlayerPanelTabShortcutParams = {
+type UsePlayerPanelTabShortcutParams<T extends string> = {
     isOpen: boolean;
-    currentTab: PanelTab;
-    availableTabs: PanelTab[];
-    onTabChange: (tab: PanelTab) => void;
+    currentTab: T;
+    availableTabs: T[];
+    onTabChange: (tab: T) => void;
 };
 
-export const resolveCycledPanelTab = (
-    currentTab: PanelTab,
-    availableTabs: PanelTab[],
+export const resolveCycledPanelTab = <T extends string>(
+    currentTab: T,
+    availableTabs: T[],
     direction: 1 | -1,
-): PanelTab | null => {
+): T | null => {
     if (availableTabs.length === 0) {
         return null;
     }
@@ -29,12 +28,12 @@ export const resolveCycledPanelTab = (
     return availableTabs[(currentIndex + direction + availableTabs.length) % availableTabs.length];
 };
 
-export const usePlayerPanelTabShortcut = ({
+export const usePlayerPanelTabShortcut = <T extends string>({
     isOpen,
     currentTab,
     availableTabs,
     onTabChange,
-}: UsePlayerPanelTabShortcutParams) => {
+}: UsePlayerPanelTabShortcutParams<T>) => {
     useEffect(() => {
         if (!isOpen) {
             return undefined;
