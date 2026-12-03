@@ -2898,7 +2898,7 @@ export default function App() {
                 <PlayerLyricsRail
                     lines={visualizerRendererModel.lines}
                     currentLineIndex={visualizerRendererModel.currentLineIndex}
-                    onSeek={visualizerRendererModel.onLyricLineSeek}
+                    onSeek={handleMonetLyricLineSeek}
                     theme={theme}
                     isDaylight={isDaylight}
                 />
