@@ -19,7 +19,15 @@ const Spout2PanelControl: React.FC = () => {
     const [busy, setBusy] = useState(false);
     const [fpsBusy, setFpsBusy] = useState(false);
     const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
+    const [displayMenuOpen, setDisplayMenuOpen] = useState(false);
+    const [displays, setDisplays] = useState<Array<{
+        id: number; index: number; label: string;
+        bounds: { x: number; y: number; width: number; height: number };
+        primary: boolean; scaleFactor: number;
+    }>>([]);
+    const [selectedDisplayId, setSelectedDisplayId] = useState<number | null>(null);
     const fpsMenuRef = useRef<HTMLDivElement>(null);
+    const displayMenuRef = useRef<HTMLDivElement>(null);
     const supported = window.electron?.platform === 'win32';
 
     const refresh = useCallback(async () => {
@@ -64,6 +72,46 @@ const Spout2PanelControl: React.FC = () => {
         const timer = window.setInterval(() => { void refresh(); }, 1000);
         return () => window.clearInterval(timer);
     }, [refresh]);
+
+    useEffect(() => {
+        let cancelled = false;
+        const readDisplays = async () => {
+            if (!window.electron?.getMultiDisplayList) return;
+            try {
+                const next = await window.electron.getMultiDisplayList();
+                if (cancelled) return;
+                setDisplays(next);
+                setSelectedDisplayId(previous => (
+                    previous !== null && next.some(display => display.id === previous)
+                        ? previous
+                        : (next.find(display => display.primary)?.id ?? next[0]?.id ?? null)
+                ));
+            } catch {
+                if (!cancelled) setDisplays([]);
+            }
+        };
+        void readDisplays();
+        const timer = window.setInterval(() => { void readDisplays(); }, 3000);
+        return () => { cancelled = true; window.clearInterval(timer); };
+    }, []);
+
+    useEffect(() => {
+        if (!displayMenuOpen) return;
+        const closeOnOutside = (event: PointerEvent) => {
+            if (event.target instanceof Node && !displayMenuRef.current?.contains(event.target)) {
+                setDisplayMenuOpen(false);
+            }
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setDisplayMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', closeOnOutside);
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutside);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [displayMenuOpen]);
 
     const toggle = async () => {
         if (busy || fpsBusy || !supported || !window.electron) return;
@@ -118,6 +166,61 @@ const Spout2PanelControl: React.FC = () => {
 
     return (
         <div className="flex w-full items-stretch gap-2">
+            <div ref={displayMenuRef} className="relative flex shrink-0 items-center">
+                <button
+                    type="button"
+                    aria-label="查看并选择输出显示器"
+                    aria-haspopup="menu"
+                    aria-expanded={displayMenuOpen}
+                    onClick={() => setDisplayMenuOpen(open => !open)}
+                    disabled={!supported}
+                    className={`flex h-full min-w-[78px] items-center justify-center gap-1.5 rounded-xl border px-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${displayMenuOpen ? 'border-white/20 bg-white/[0.10] text-white' : 'border-white/[0.09] bg-white/[0.035] text-white/75 hover:bg-white/[0.07]'}`}
+                    title="识别到的显示器；当前阶段用于检查屏幕信息"
+                >
+                    <span className="flex flex-col items-start gap-0.5">
+                        <span className="text-[9px] leading-none text-white/40">显示器</span>
+                        <span className="text-xs font-semibold tabular-nums">{selectedDisplayId === null ? '未识别' : `屏幕 ${displays.find(display => display.id === selectedDisplayId)?.index ?? '—'}`}</span>
+                    </span>
+                    <ChevronDown size={13} className="text-white/45" />
+                </button>
+                <AnimatePresence>
+                    {displayMenuOpen && (
+                        <motion.div
+                            role="menu"
+                            aria-label="已连接显示器"
+                            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 5, scale: 0.97 }}
+                            transition={{ duration: 0.16, ease: 'easeOut' }}
+                            className="absolute bottom-full right-0 z-[80] mb-2 w-[230px] overflow-hidden rounded-xl border border-white/[0.12] bg-[#202226] p-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.45)]"
+                        >
+                            <div className="px-2 pb-1.5 pt-1 text-[9px] text-white/40">已识别的物理显示器</div>
+                            {displays.length === 0 ? (
+                                <div className="px-2 py-3 text-xs text-white/45">暂未读取到显示器信息</div>
+                            ) : displays.map(display => {
+                                const selected = selectedDisplayId === display.id;
+                                return (
+                                    <button
+                                        key={display.id}
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={selected}
+                                        onClick={() => { setSelectedDisplayId(display.id); setDisplayMenuOpen(false); }}
+                                        className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left transition-colors ${selected ? 'bg-white/[0.10] text-white' : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}`}
+                                    >
+                                        <span className="min-w-0">
+                                            <span className="block truncate text-xs font-semibold">屏幕 {display.index} · {display.label || '显示器'}</span>
+                                            <span className="mt-0.5 block text-[10px] text-white/40">{display.bounds.width} × {display.bounds.height}{display.primary ? ' · 主显示器' : ''}</span>
+                                        </span>
+                                        {selected && <Check size={13} className="shrink-0 text-emerald-300" />}
+                                    </button>
+                                );
+                            })}
+                            <div className="mt-1 border-t border-white/[0.08] px-2 py-1.5 text-[9px] leading-relaxed text-white/35">当前为显示器识别与选择预览；独立窗口输出将在下一步接入。</div>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
             <button
                 type="button"
                 onClick={() => { void toggle(); }}
