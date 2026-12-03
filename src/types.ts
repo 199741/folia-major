@@ -1219,6 +1219,13 @@ export interface TiciTuning {
   inactiveScale: number;
   /** Smooth transition duration in seconds. */
   scrollDuration: number;
+  /** Whether the glow/highlight is applied to the active line only or every visible line. */
+  highlightMode: 'current' | 'all';
+  /** Use separate sung/unsung colours or one colour for all visible lyrics. */
+  colorMode: 'split' | 'uniform';
+  sungColor: string;
+  unsungColor: string;
+  overallColor: string;
 }
 
 export const DEFAULT_TICI_TUNING: TiciTuning = {
@@ -1227,6 +1234,11 @@ export const DEFAULT_TICI_TUNING: TiciTuning = {
   lineSpacing: 76,
   inactiveScale: 75,
   scrollDuration: 0.48,
+  highlightMode: 'current',
+  colorMode: 'split',
+  sungColor: '#FFFFFF',
+  unsungColor: '#888888',
+  overallColor: '#FFFFFF',
 };
 
 export interface MonetTuning {
