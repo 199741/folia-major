@@ -23,7 +23,14 @@ export const navigationCommands: CommandPaletteCommand[] = [
         ['locate', 'find playing song', 'now playing', 'where is this song', '定位', '定位当前歌曲', '正在播放的歌', '所在歌单'],
         context => context.navigation.locatePlayingSong(),
         { isAvailable: context => !context || Boolean(context.shared.currentSong) }),
-    createToggleCommand('navigate-home', 'navigation', 'Go home', 'Return to home view', ['home', '首页', '主页'], context => context.navigation.navigateToHome()),
+    createToggleCommand(
+        'navigate-home',
+        'navigation',
+        'Open original Folia home',
+        'Open the original Folia home surface (hidden from the main navigation)',
+        ['original folia', 'folia home', 'legacy home', 'open home', '原版 folia', '原版首页', '打开原版首页', '隐藏首页入口'],
+        context => context.navigation.navigateToHome(),
+    ),
     createToggleCommand('navigate-player', 'navigation', 'Go player', 'Return to player view', ['player', '播放页', '播放器'], context => context.navigation.navigateToPlayer()),
     createToggleCommand('navigate-lattice', 'navigation', 'Lattice open', 'Show the play queue as a queue collage', ['lattice', 'queue collage', 'song wall', 'poster wall', '队列拼贴', '歌曲墙', '海报墙'], context => context.navigation.navigateToLattice(),
         // Already on the wall it is a no-op, and the wall renders the same control slots as the
