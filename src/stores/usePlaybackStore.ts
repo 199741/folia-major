@@ -85,7 +85,10 @@ type PlaybackStoreState = {
      * process. Not persisted: every start of a song decides it again.
      */
     playbackRoute: PlaybackRoute;
+    /** Playback speed for the Web audio decks (0.5x–2.0x). */
+    playbackRate: number;
 
+    setPlaybackRate: SetState<number>;
     setCurrentSong: SetState<SongResult | null>;
     setAudioSrc: SetState<string | null>;
     setLyricsState: SetState<LyricData | null>;
@@ -143,7 +146,9 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
     transitionDisplay: null,
     transitionEnd: null,
     playbackRoute: 'web',
+    playbackRate: 1,
 
+    setPlaybackRate: (next) => set({ playbackRate: Math.min(2, Math.max(0.5, resolve(next, get().playbackRate))) }),
     setCurrentSong: (next) => set({ currentSong: resolve(next, get().currentSong) }),
     setAudioSrc: (next) => set({ audioSrc: resolve(next, get().audioSrc) }),
     // Plain setter: the extension transform (Folium `lyrics.transform`) runs in the lyrics
@@ -177,6 +182,7 @@ export const usePlaybackStore = create<PlaybackStoreState>((set, get) => ({
 // Writes are synchronous, which the automix freeze depends on.
 
 export const setCurrentSong: SetState<SongResult | null> = (next) => usePlaybackStore.getState().setCurrentSong(next);
+export const setPlaybackRate: SetState<number> = (next) => usePlaybackStore.getState().setPlaybackRate(next);
 export const setAudioSrc: SetState<string | null> = (next) => usePlaybackStore.getState().setAudioSrc(next);
 export const setLyricsState: SetState<LyricData | null> = (next) => usePlaybackStore.getState().setLyricsState(next);
 export const setActiveLocalLyricsSource: SetState<ActiveLocalLyricsSource | null> = (next) => usePlaybackStore.getState().setActiveLocalLyricsSource(next);
