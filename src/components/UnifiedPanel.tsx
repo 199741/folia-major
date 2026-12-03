@@ -8,7 +8,6 @@ import PanelLibraryTab from './panelTab/PanelLibraryTab';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
 import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
 import PanelShell from './panelTab/shell/PanelShell';
-import PanelHandle from './panelTab/shell/PanelHandle';
 import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
 import SongHeader from './panelTab/shell/SongHeader';
@@ -280,7 +279,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     return (
         <PanelShell
             isOpen={isOpen}
-            hasHandle={showOpenPanelCloseButton && !hideToggleButton}
+            hasHandle={false}
             isCover={isCover}
             tabKey={currentTab}
             theme={theme}
@@ -330,19 +329,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 </SongHeader>
             )}
             dock={<TabDock tabs={tabs} currentTab={currentTab} onTabChange={onTabChange} />}
-            handle={(
-                <PanelHandle
-                    isOpen={isOpen}
-                    onToggle={onToggle}
-                    theme={theme}
-                    isDaylight={isDaylight}
-                    showOpenPanelCloseButton={showOpenPanelCloseButton}
-                    isPanelGuideHotspotActive={isPanelGuideHotspotActive}
-                    hideToggleButton={hideToggleButton}
-                    onOpenCommandPalette={onOpenCommandPalette}
-                    isCommandPaletteOpen={isCommandPaletteOpen}
-                />
-            )}
+            handle={null}
         >
             <div className="h-[var(--pn-tab-room)] min-h-[260px] w-full">
             <PanelLibraryTab
