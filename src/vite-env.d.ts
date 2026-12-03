@@ -951,6 +951,16 @@ declare global {
       getMainWindowAlwaysOnTop: () => Promise<boolean>;
       setMainWindowAlwaysOnTop: (enabled: boolean) => Promise<boolean>;
       onMainWindowClickThroughChanged: (callback: (state: ElectronMainWindowClickThroughState) => void) => () => void;
+      getMultiDisplayList: () => Promise<Array<{
+        id: number;
+        index: number;
+        label: string;
+        bounds: { x: number; y: number; width: number; height: number };
+        workArea: { x: number; y: number; width: number; height: number };
+        scaleFactor: number;
+        primary: boolean;
+        rotation: number;
+      }>>;
       getSpout2Status: () => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
       setSpout2Fps: (fps: 30 | 60) => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
       startSpout2: () => Promise<{ enabled: boolean; running: boolean; senderName: string; width: number; height: number; fps: number; frames: number; error: string | null }>;
