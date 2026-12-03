@@ -1,8 +1,6 @@
 import React from 'react';
-import { AlignCenter } from 'lucide-react';
 import { DEFAULT_TICI_TUNING, type TiciTuning } from '../../../types';
 import { defineVisualizer, type VisualizerQuickControlsProps } from '../definition';
-import { QuickControlChip } from '../../shared/QuickControlChip';
 import TiciSettingsPanel from './TiciSettingsPanel';
 
 const VisualizerTici = React.lazy(() => import('./VisualizerTici'));
@@ -28,9 +26,5 @@ export default defineVisualizer({
     },
     render: props => <VisualizerTici {...props} ticiTuning={props.ticiTuning ?? DEFAULT_TICI_TUNING} />,
     renderSettingsPanel: props => <TiciSettingsPanel {...props} />,
-    renderQuickControls: ({ tuning, onTuningChange, t }: VisualizerQuickControlsProps<TiciTuning>) => (
-        <QuickControlChip label={`${t('options.ticiRows')}: ${tuning.rowCount}`} onClick={() => onTuningChange({ rowCount: tuning.rowCount >= 15 ? 3 : tuning.rowCount + 2 })}>
-            <AlignCenter size={14} />
-        </QuickControlChip>
-    ),
+
 });
