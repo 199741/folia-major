@@ -196,8 +196,10 @@ export const useObsBrowserSourcePublisher = ({
         monetPortrait: MonetPortraitImage | null;
         temperaLayer: { id: string; name: string; url: string }[];
     }>({ cappellaEmoji: [], cappellaAvatar: [], monetBackground: null, monetPortrait: null, temperaLayer: [] });
-    const isExternallyRendering = Boolean(status.enabled || status.spoutEnabled) && status.clientCount > 0;
-    const isPublishingForRenderer = isExternallyRendering;
+    // Only an actual OBS browser-source client should switch the main player into OBS layout mode.
+    // The hidden Spout renderer also connects as a client, but must not change the visible player layout.
+    const isExternallyRendering = status.enabled && status.clientCount > 0;
+    const isPublishingForRenderer = Boolean(status.enabled || status.spoutEnabled) && status.clientCount > 0;
     const lastPublishedClockRef = useRef<ObsBrowserSourceClock | null>(null);
     const lastClockPublishMsRef = useRef(0);
     const configPublicationTrackerRef = useRef(new ObsBrowserSourceConfigPublicationTracker());
