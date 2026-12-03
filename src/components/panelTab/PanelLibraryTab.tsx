@@ -385,10 +385,18 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                             currentSong={currentSong}
                             onPlay={onPlaySong}
                             onAdd={queueAdd}
-                            onRemove={!hasProviderAccount && favorite?.id ? index => {
+                            onRemove={index => {
                                 const song = likedSongs[index];
-                                if (song) void setFoliaSongFavorite(song, false).catch(error => console.error('[PlayerPanel] Failed to remove Folia favorite:', error));
-                            } : undefined}
+                                if (!song) return;
+                                if (!hasProviderAccount && favorite?.id) {
+                                    void setFoliaSongFavorite(song, false).catch(error => console.error('[PlayerPanel] Failed to remove Folia favorite:', error));
+                                    return;
+                                }
+                                const source = getPlaybackSourceRef(song);
+                                if (hasProviderAccount && source.kind === 'online' && source.providerId === activeProvider && omni.canLikeSong(song)) {
+                                    void omni.likeSong(song, false).catch(error => console.error('[PlayerPanel] Failed to remove provider favorite:', error));
+                                }
+                            }}
                             storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`}
                         />
                     ) : (
