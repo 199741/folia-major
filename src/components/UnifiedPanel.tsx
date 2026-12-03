@@ -7,7 +7,6 @@ import type { LibraryAccountController } from '../library/core/account/account.c
 import PanelLibraryTab from './panelTab/PanelLibraryTab';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
 import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
-import PanelHandle from './panelTab/shell/PanelHandle';
 import PanelShell from './panelTab/shell/PanelShell';
 import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
@@ -145,10 +144,12 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const { t } = useTranslation();
     // Read here and not handed down from App.tsx: a change of tab renders the panel, not the app.
     const currentTab = useAppViewStore(state => state.panelTab);
+    // The player library is a fixed workspace panel; navigation actions may leave the player,
+    // but nothing inside this panel should collapse it via the old floating toggle control.
+    const onToggle = () => {};
     const {
         isOpen,
         onTabChange,
-        onToggle,
         onNavigateHome,
         onNavigateHomeDirect,
         coverUrl,
@@ -278,7 +279,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     return (
         <PanelShell
             isOpen={isOpen}
-            hasHandle={showOpenPanelCloseButton && !hideToggleButton}
+            hasHandle={false}
             isCover={isCover}
             tabKey={currentTab}
             theme={theme}
@@ -328,19 +329,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 </SongHeader>
             )}
             dock={<TabDock tabs={tabs} currentTab={currentTab} onTabChange={onTabChange} />}
-            handle={(
-                <PanelHandle
-                    isOpen={isOpen}
-                    onToggle={onToggle}
-                    theme={theme}
-                    isDaylight={isDaylight}
-                    showOpenPanelCloseButton={showOpenPanelCloseButton}
-                    isPanelGuideHotspotActive={isPanelGuideHotspotActive}
-                    hideToggleButton={hideToggleButton}
-                    onOpenCommandPalette={onOpenCommandPalette}
-                    isCommandPaletteOpen={isCommandPaletteOpen}
-                />
-            )}
+            handle={null}
         >
             <div className="h-[var(--pn-tab-room)] min-h-[260px] w-full">
             <PanelLibraryTab
