@@ -156,9 +156,10 @@ function createSpoutSenderController({
         '--fps', '60',
       ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 
-      child.stdout.setEncoding('utf8');
+      const senderProcess = child;
+      senderProcess.stdout.setEncoding('utf8');
       let pending = '';
-      child.stdout.on('data', chunk => {
+      senderProcess.stdout.on('data', chunk => {
         pending += chunk;
         const lines = pending.split(/\r?\n/);
         pending = lines.pop() || '';
@@ -177,16 +178,16 @@ function createSpoutSenderController({
           }
         }
       });
-      child.stderr.setEncoding('utf8');
-      child.stderr.on('data', chunk => logger.warn('[Spout2] helper stderr:', chunk.trim()));
-      child.on('error', error => {
+      senderProcess.stderr.setEncoding('utf8');
+      senderProcess.stderr.on('data', chunk => logger.warn('[Spout2] helper stderr:', chunk.trim()));
+      senderProcess.on('error', error => {
         lastError = error.message;
         logger.warn('[Spout2] helper process failed:', error);
         stopSubscription();
-        child = null;
+        if (child === senderProcess) child = null;
       });
-      child.on('exit', (code, signal) => {
-        if (child) child = null;
+      senderProcess.on('exit', (code, signal) => {
+        if (child === senderProcess) child = null;
         stopSubscription();
         if (code !== 0 && code !== null && !lastError) {
           lastError = `Spout2 sender exited with code ${code}${signal ? ` (${signal})` : ''}.`;
