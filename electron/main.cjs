@@ -2561,6 +2561,9 @@ installCrashHandlers({
 
 let mainWindow = null;
 let spoutRenderWindow = null;
+const visualOutputWindows = new Map();
+let visualOutputWindowStartupCount = 0;
+let nextVisualOutputWindowId = 1;
 const spoutSender = createSpoutSenderController({
   app,
   spawn,
@@ -2854,7 +2857,7 @@ function isObsBrowserSourceEnabled() {
 }
 
 function isObsBrowserSourceAvailable() {
-  return isObsBrowserSourceEnabled() || Boolean(spoutSender.getStatus().enabled);
+  return isObsBrowserSourceEnabled() || Boolean(spoutSender.getStatus().enabled) || visualOutputWindows.size > 0 || visualOutputWindowStartupCount > 0;
 }
 
 function getObsBrowserSourceToken({ generateIfMissing = false } = {}) {
@@ -6172,6 +6175,10 @@ function createWindow(options = {}) {
       if (remoteControlWindow && !remoteControlWindow.isDestroyed()) {
         remoteControlWindow.close();
       }
+      for (const entry of visualOutputWindows.values()) {
+        if (!entry.window.isDestroyed()) entry.window.close();
+      }
+      visualOutputWindows.clear();
       // The performance check's window, still running its GPU work, would otherwise keep the app from quitting.
       perfCheckHost.close();
       refreshTrayMenu();
@@ -7572,6 +7579,88 @@ ipcMain.handle('window-set-always-on-top', (event, enabled) => {
 
   return setMainWindowAlwaysOnTop(enabled);
 });
+
+function getVisualOutputWindowSnapshots() {
+  const displays = screen.getAllDisplays();
+  return Array.from(visualOutputWindows.values()).filter(entry => !entry.window.isDestroyed()).map(entry => {
+    const displayIndex = displays.findIndex(display => display.id === entry.displayId);
+    return {
+      id: entry.id,
+      displayId: entry.displayId,
+      displayIndex: displayIndex >= 0 ? displayIndex + 1 : null,
+      displayLabel: displayIndex >= 0 ? (displays[displayIndex].label || ('显示器 ' + (displayIndex + 1))) : '显示器已断开',
+      visible: entry.window.isVisible(),
+      bounds: entry.window.getBounds(),
+    };
+  });
+}
+
+async function openVisualOutputWindow(displayId) {
+  const targetDisplay = screen.getAllDisplays().find(display => display.id === Number(displayId));
+  if (!targetDisplay) throw new Error('所选显示器当前不可用，请刷新显示器列表。');
+  ensureWallpaperLayerHeldByMainWindow();
+  visualOutputWindowStartupCount += 1;
+  let sourceUrl;
+  try {
+    await startObsBrowserSourceServerIfNeeded();
+    sourceUrl = buildObsBrowserSourceUrl();
+  } finally {
+    visualOutputWindowStartupCount = Math.max(0, visualOutputWindowStartupCount - 1);
+  }
+  if (!sourceUrl) throw new Error('当前环境无法启动独立视觉输出。');
+  const id = 'visual-output-' + nextVisualOutputWindowId++;
+  const outputUrl = new URL(sourceUrl);
+  outputUrl.searchParams.set('visualOutputId', id);
+  const displayIndex = screen.getAllDisplays().findIndex(display => display.id === targetDisplay.id) + 1;
+  const win = new BrowserWindow({
+    ...targetDisplay.bounds,
+    show: false,
+    frame: false,
+    fullscreen: false,
+    autoHideMenuBar: true,
+    backgroundColor: '#000000',
+    title: 'Folia Visual Output · 屏幕 ' + displayIndex,
+    webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true },
+  });
+  visualOutputWindows.set(id, { id, displayId: targetDisplay.id, window: win });
+  win.on('closed', () => {
+    visualOutputWindows.delete(id);
+    void syncObsBrowserSourceServerState();
+    backgroundThrottling.refresh();
+    broadcastObsBrowserSourceStatus();
+  });
+  try {
+    await win.loadURL(outputUrl.toString());
+    if (!win.isDestroyed()) { win.show(); win.setFullScreen(true); }
+  } catch (error) {
+    if (!win.isDestroyed()) win.destroy();
+    throw error;
+  }
+  backgroundThrottling.refresh();
+  broadcastObsBrowserSourceStatus();
+  return getVisualOutputWindowSnapshots();
+}
+
+ipcMain.handle('visual-output-windows-list', createSenderGuardedHandler({
+  channel: 'visual-output-windows-list',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: () => getVisualOutputWindowSnapshots(),
+}));
+ipcMain.handle('visual-output-window-open', createSenderGuardedHandler({
+  channel: 'visual-output-window-open',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: (_event, displayId) => openVisualOutputWindow(displayId),
+}));
+ipcMain.handle('visual-output-window-close', createSenderGuardedHandler({
+  channel: 'visual-output-window-close',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: (_event, id) => {
+    const entry = visualOutputWindows.get(String(id));
+    if (!entry || entry.window.isDestroyed()) return false;
+    entry.window.close();
+    return true;
+  },
+}));
 
 ipcMain.handle('multi-display-list', createSenderGuardedHandler({
   channel: 'multi-display-list',

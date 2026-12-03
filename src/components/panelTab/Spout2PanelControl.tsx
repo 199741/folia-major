@@ -26,6 +26,8 @@ const Spout2PanelControl: React.FC = () => {
         primary: boolean; scaleFactor: number;
     }>>([]);
     const [selectedDisplayId, setSelectedDisplayId] = useState<number | null>(null);
+    const [outputWindows, setOutputWindows] = useState<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean }>>([]);
+    const [outputBusy, setOutputBusy] = useState(false);
     const settingsRef = useRef<HTMLDivElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
     const supported = window.electron?.platform === 'win32';
@@ -95,6 +97,29 @@ const Spout2PanelControl: React.FC = () => {
         return () => { cancelled = true; window.clearInterval(timer); };
     }, []);
 
+    const refreshOutputWindows = useCallback(async () => {
+        if (!window.electron?.getVisualOutputWindows) return;
+        try { setOutputWindows(await window.electron.getVisualOutputWindows()); } catch { /* next poll retries */ }
+    }, []);
+
+    useEffect(() => {
+        void refreshOutputWindows();
+        const timer = window.setInterval(() => { void refreshOutputWindows(); }, 1500);
+        return () => window.clearInterval(timer);
+    }, [refreshOutputWindows]);
+
+    const openVisualOutput = async () => {
+        if (selectedDisplayId === null || outputBusy || !window.electron?.openVisualOutputWindow) return;
+        setOutputBusy(true);
+        try { setOutputWindows(await window.electron.openVisualOutputWindow(selectedDisplayId)); }
+        catch (error) { setStatus(previous => previous ? { ...previous, error: error instanceof Error ? error.message : String(error) } : null); }
+        finally { setOutputBusy(false); }
+    };
+
+    const closeVisualOutput = async (id: string) => {
+        if (!window.electron?.closeVisualOutputWindow) return;
+        try { await window.electron.closeVisualOutputWindow(id); await refreshOutputWindows(); } catch { /* next poll retries */ }
+    };
     const toggle = async () => {
         if (busy || fpsBusy || !supported || !window.electron) return;
         setBusy(true);
@@ -215,7 +240,21 @@ const Spout2PanelControl: React.FC = () => {
                                     })}
                                 </div>
                             )}
-                            <p className="mt-1.5 text-[9px] leading-relaxed text-white/35">目前为屏幕选择预览，独立窗口输出将在后续阶段接入。</p>
+                            <button type="button" onClick={() => { void openVisualOutput(); }} disabled={selectedDisplayId === null || outputBusy || displays.length === 0} className="mt-2 flex w-full items-center justify-center rounded-lg border border-emerald-400/25 bg-emerald-400/[0.10] px-3 py-2 text-[11px] font-semibold text-emerald-100 transition-colors hover:bg-emerald-400/[0.16] disabled:cursor-not-allowed disabled:opacity-40">
+                                {outputBusy ? '正在创建输出窗口…' : '在所选屏幕打开独立视觉窗口'}
+                            </button>
+                            {outputWindows.length > 0 && (
+                                <div className="mt-2 space-y-1.5">
+                                    <div className="text-[10px] font-medium text-white/55">已打开的独立输出 · {outputWindows.length}</div>
+                                    {outputWindows.map(output => (
+                                        <div key={output.id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.035] px-2.5 py-2">
+                                            <span className="min-w-0 flex-1 truncate text-[10px] text-white/75">屏幕 {output.displayIndex ?? "—"} · {output.displayLabel}</span>
+                                            <button type="button" onClick={() => { void closeVisualOutput(output.id); }} className="shrink-0 rounded-md px-2 py-1 text-[10px] text-white/55 hover:bg-white/[0.08] hover:text-white">关闭</button>
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                            <p className="mt-1.5 text-[9px] leading-relaxed text-white/35">独立窗口与主播放器同步播放；当前先沿用主界面视觉样式，独立样式选择随后接入。</p>
                         </section>
 
                         <div className="my-3 border-t border-white/[0.08]" />

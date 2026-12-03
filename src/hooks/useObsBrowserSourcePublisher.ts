@@ -199,7 +199,7 @@ export const useObsBrowserSourcePublisher = ({
     // Only an actual OBS browser-source client should switch the main player into OBS layout mode.
     // The hidden Spout renderer also connects as a client, but must not change the visible player layout.
     const isExternallyRendering = status.enabled && status.clientCount > 0;
-    const isPublishingForRenderer = Boolean(status.enabled || status.spoutEnabled) && status.clientCount > 0;
+    const isPublishingForRenderer = status.clientCount > 0;
     const lastPublishedClockRef = useRef<ObsBrowserSourceClock | null>(null);
     const lastClockPublishMsRef = useRef(0);
     const configPublicationTrackerRef = useRef(new ObsBrowserSourceConfigPublicationTracker());
@@ -225,7 +225,7 @@ export const useObsBrowserSourcePublisher = ({
     // A blob: cover is read into a data URL only while the source is on. Off, nothing is published,
     // and reading every blob: cover here set this hook's state twice a song change - two renders
     // of the whole app - for a config nobody received.
-    const inlinesCover = (status.enabled || status.spoutEnabled) && isObsBrowserSourceBlobCoverUrl(coverUrl);
+    const inlinesCover = (status.enabled || status.spoutEnabled || status.clientCount > 0) && isObsBrowserSourceBlobCoverUrl(coverUrl);
     useEffect(() => {
         if (!inlinesCover || !coverUrl) {
             return;
@@ -398,7 +398,7 @@ export const useObsBrowserSourcePublisher = ({
     useEffect(() => {
         const tracker = configPublicationTrackerRef.current;
         const publishConfig = window.electron?.publishObsBrowserSourceConfig;
-        if (!(status.enabled || status.spoutEnabled) || !publishConfig) {
+        if (!(status.enabled || status.spoutEnabled || status.clientCount > 0) || !publishConfig) {
             tracker.reset();
             return;
         }
@@ -414,7 +414,7 @@ export const useObsBrowserSourcePublisher = ({
                 tracker.markFailed(publication.signature);
                 console.warn('[OBS] Failed to publish browser source config', error);
             });
-    }, [config, status.enabled, status.spoutEnabled]);
+    }, [config, status.clientCount, status.enabled, status.spoutEnabled]);
 
     useEffect(() => {
         if (!isPublishingForRenderer || !window.electron?.publishObsBrowserSourceClock) {
