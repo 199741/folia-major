@@ -51,7 +51,6 @@ interface LyricFilterSettingsModalProps {
     loadPreviewLyrics: () => Promise<LyricData | null>;
     onClose: () => void;
     onSave: (draft: LyricFilterDraft) => Promise<void> | void;
-    presentation?: 'sheet' | 'inline';
 }
 
 type PaneTab = 'song' | 'library';
@@ -87,7 +86,6 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
     loadPreviewLyrics,
     onClose,
     onSave,
-    presentation = 'sheet',
 }) => {
     const { t } = useTranslation();
     const [draftRules, setDraftRules] = useState<LyricLineRule[]>(initialRules);
@@ -257,97 +255,29 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
 
     const saveDisabled = Boolean(staffPatternError) || hasUncheckedRule || isSaving;
 
-    const previewContent = (
-        <>
-            {tab === 'song' ? (
-                <LyricFilterPreviewList
-                    isLoading={isLoadingPreview}
-                    rows={preview.rows}
-                    staff={preview.staff}
-                    staffPolicy={draftStaffPolicy}
-                    ruleLabel={ruleLabel}
-                    pickedIndex={picked?.index ?? null}
-                    onPickLine={handlePickLine}
-                />
-            ) : (
-                <LibraryHitList scan={scan} songCount={librarySongs ? librarySongs.length : null} ruleName={ruleName} />
+    return (
+        <Sheet
+            isOpen={isOpen}
+            onClose={requestClose}
+            isDaylight={isDaylight}
+            closeDisabled={isSaving}
+            size="xl"
+            body="panes"
+            title={t('lyricFilter.title')}
+            footerNote={footerNote}
+            footer={(
+                <>
+                    <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
+                    <SheetButton
+                        variant="primary"
+                        disabled={saveDisabled}
+                        onClick={handleSave}
+                    >
+                        {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
+                    </SheetButton>
+                </>
             )}
-            <LyricRuleSuggest
-                anchorRef={pickedRef}
-                open={picked !== null}
-                suggestions={suggestions}
-                stats={id => perRule.get(id)}
-                hasLibrary={hasLibrary}
-                onAdd={handleAddSuggestion}
-                onClose={() => setPicked(null)}
-            />
-        </>
-    );
-
-    // The settings sheet keeps its wide two-pane layout. The player rail gets a purpose-built
-    // single-column layout so the preview, rules and staff options read naturally at narrow width.
-    const inlineEditorContent = (
-        <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-5">
-            <section className="mt-3 overflow-hidden rounded-xl bg-[var(--st-card)] shadow-[0_0_0_1px_var(--st-line)]">
-                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--st-line)] px-3 py-3">
-                    <Segmented
-                        value={tab}
-                        onChange={setTab}
-                        options={[
-                            { value: 'song', label: t('lyricFilter.tabSong') },
-                            {
-                                value: 'library',
-                                label: librarySongs ? t('lyricFilter.tabLibraryCount', { count: librarySongs.length }) : t('lyricFilter.tabLibrary'),
-                            },
-                        ]}
-                    />
-                    <span className="text-[11px] tabular-nums text-[color:var(--st-t2)]">
-                        {tab === 'song'
-                            ? t('lyricFilter.filteredCount', { removed: preview.removedCount, total: preview.totalCount })
-                            : scan && t('lyricFilter.libraryChecked', { checked: scan.checked, total: scan.total })}
-                    </span>
-                </div>
-                {tab === 'song' && (
-                    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
-                        <span className="min-w-0 truncate text-xs font-medium text-[color:var(--st-t1)]">
-                            {currentSongTitle || t('lyricFilter.previewFallback')}
-                        </span>
-                        <span className="shrink-0 text-[10px] text-[color:var(--st-t3)]">{t('lyricFilter.pickHint')}</span>
-                    </div>
-                )}
-                <div className="max-h-[220px] overflow-y-auto px-2 pb-2">
-                    {previewContent}
-                </div>
-            </section>
-
-            <section className="mt-4">
-                <LyricRuleList
-                    rules={draftRules}
-                    songLines={songLines}
-                    perRule={perRule}
-                    verdicts={verdicts}
-                    hasLibrary={hasLibrary}
-                    onChange={setDraftRules}
-                />
-            </section>
-
-            <section className="mt-4 rounded-xl bg-[var(--st-card)] px-3 py-2 shadow-[0_0_0_1px_var(--st-line)]">
-                <LyricStaffSection
-                    policy={draftStaffPolicy}
-                    minDwellSeconds={draftStaffMinDwell}
-                    absorbMode={draftStaffAbsorbMode}
-                    pattern={draftStaffPattern}
-                    onPolicyChange={setDraftStaffPolicy}
-                    onMinDwellChange={setDraftStaffMinDwell}
-                    onAbsorbModeChange={setDraftStaffAbsorbMode}
-                    onPatternChange={setDraftStaffPattern}
-                />
-            </section>
-        </div>
-    );
-
-    const editorContent = (
-        <>
+        >
             {/* Side by side; one above the other in a window too narrow for both. */}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
                 <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-[var(--st-line)] bg-[var(--st-pv)] md:border-b-0 md:border-r">
@@ -375,8 +305,32 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                             <span className="shrink-0 text-xs text-[color:var(--st-t3)]">{t('lyricFilter.pickHint')}</span>
                         </div>
                     )}
-                    <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3">{previewContent}</div>
+                    <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3">
+                        {tab === 'song' ? (
+                            <LyricFilterPreviewList
+                                isLoading={isLoadingPreview}
+                                rows={preview.rows}
+                                staff={preview.staff}
+                                staffPolicy={draftStaffPolicy}
+                                ruleLabel={ruleLabel}
+                                pickedIndex={picked?.index ?? null}
+                                onPickLine={handlePickLine}
+                            />
+                        ) : (
+                            <LibraryHitList scan={scan} songCount={librarySongs ? librarySongs.length : null} ruleName={ruleName} />
+                        )}
+                    </div>
+                    <LyricRuleSuggest
+                        anchorRef={pickedRef}
+                        open={picked !== null}
+                        suggestions={suggestions}
+                        stats={id => perRule.get(id)}
+                        hasLibrary={hasLibrary}
+                        onAdd={handleAddSuggestion}
+                        onClose={() => setPicked(null)}
+                    />
                 </div>
+
                 <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:w-[500px] md:flex-none">
                     <LyricRuleList
                         rules={draftRules}
@@ -398,10 +352,7 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                     />
                 </div>
             </div>
-        </>
-    );
-    const unsavedDialog = (
-        <>
+
             {/* Drawn over the window. Closing this question goes back to it; only 不保存 drops the changes. */}
             <ThemedDialog
                 isOpen={isAskingToSave}
@@ -419,51 +370,6 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                     </>
                 )}
             />
-        </>
-    );
-    const footerActions = (
-        <>
-            <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
-            <SheetButton variant="primary" disabled={saveDisabled} onClick={handleSave}>
-                {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
-            </SheetButton>
-        </>
-    );
-
-    return presentation === 'inline' ? (
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-lyric-filter-panel">
-            {inlineEditorContent}
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--st-line)] px-3 py-3">
-                {footerActions}
-            </div>
-            {unsavedDialog}
-        </div>
-    ) : (
-        <Sheet
-            isOpen={isOpen}
-            onClose={requestClose}
-            isDaylight={isDaylight}
-            closeDisabled={isSaving}
-            size="xl"
-            body="panes"
-            title={t('lyricFilter.title')}
-            footerNote={footerNote}
-            footer={(
-                <>
-                    <SheetButton disabled={isSaving} onClick={requestClose}>{t('ui.cancel')}</SheetButton>
-                    <SheetButton
-                        variant="primary"
-                        disabled={saveDisabled}
-                        onClick={handleSave}
-                    >
-                        {isSaving ? t('lyricFilter.saving') : t('lyricFilter.save')}
-                    </SheetButton>
-                </>
-            )}
-        >
-
-            {editorContent}
-            {unsavedDialog}
         </Sheet>
     );
 };
