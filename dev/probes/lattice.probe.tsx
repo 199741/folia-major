@@ -106,6 +106,8 @@ function LatticeProbe({ covers = 'off', queueLength = 12, withLyrics = false, wi
                 loopMode,
                 currentView: 'lattice',
                 audioSrc: 'probe://audio',
+                playbackRate: 1,
+                onPlaybackRateChange: () => {},
                 canTogglePlay: true,
                 lyrics: null,
                 onSeek: setSeek,
