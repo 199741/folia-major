@@ -70,6 +70,8 @@ export const isSonnetLayoutSegment = (segment: SonnetSemanticSegment) => (
     segment.text.trim().length > 0
 );
 
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 const CJK_TEXT = /[\u4e00-\u9fff\u3040-\u30ff\uac00-\ud7af]/u;
 
 const shouldRotateNonCjkSegment = (segment: SonnetSemanticSegment, vertical: boolean) => (
