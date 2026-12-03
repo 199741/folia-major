@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { RadioTower } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Check, ChevronDown, RadioTower } from 'lucide-react';
 
 type SpoutStatus = {
     enabled: boolean;
@@ -17,6 +18,8 @@ const Spout2PanelControl: React.FC = () => {
     const [status, setStatus] = useState<SpoutStatus | null>(null);
     const [busy, setBusy] = useState(false);
     const [fpsBusy, setFpsBusy] = useState(false);
+    const [fpsMenuOpen, setFpsMenuOpen] = useState(false);
+    const fpsMenuRef = useRef<HTMLDivElement>(null);
     const supported = window.electron?.platform === 'win32';
 
     const refresh = useCallback(async () => {
@@ -37,6 +40,24 @@ const Spout2PanelControl: React.FC = () => {
             }));
         }
     }, []);
+
+    useEffect(() => {
+        if (!fpsMenuOpen) return;
+        const closeOnOutside = (event: PointerEvent) => {
+            if (event.target instanceof Node && !fpsMenuRef.current?.contains(event.target)) {
+                setFpsMenuOpen(false);
+            }
+        };
+        const closeOnEscape = (event: KeyboardEvent) => {
+            if (event.key === 'Escape') setFpsMenuOpen(false);
+        };
+        document.addEventListener('pointerdown', closeOnOutside);
+        document.addEventListener('keydown', closeOnEscape);
+        return () => {
+            document.removeEventListener('pointerdown', closeOnOutside);
+            document.removeEventListener('keydown', closeOnEscape);
+        };
+    }, [fpsMenuOpen]);
 
     useEffect(() => {
         void refresh();
@@ -75,6 +96,7 @@ const Spout2PanelControl: React.FC = () => {
         try {
             const next = await window.electron.setSpout2Fps(nextFps);
             setStatus(next);
+            setFpsMenuOpen(false);
         } catch (error) {
             setStatus(previous => previous ? {
                 ...previous,
@@ -121,19 +143,61 @@ const Spout2PanelControl: React.FC = () => {
                 </span>
             </button>
 
-            <label className="flex w-[82px] shrink-0 flex-col justify-center gap-1 rounded-xl border border-white/[0.09] bg-white/[0.035] px-2">
-                <span className="text-[9px] leading-none text-white/40">输出帧率</span>
-                <select
-                    aria-label="Spout2 输出帧率"
-                    value={status?.fps ?? 60}
-                    onChange={event => { void changeFps(event.target.value); }}
+            <div ref={fpsMenuRef} className="relative flex shrink-0 items-center">
+                <button
+                    type="button"
+                    aria-label="展开输出帧率选项"
+                    aria-haspopup="menu"
+                    aria-expanded={fpsMenuOpen}
+                    onClick={() => setFpsMenuOpen(open => !open)}
                     disabled={!supported || fpsBusy || busy}
-                    className="w-full cursor-pointer bg-transparent text-xs font-semibold text-white outline-none disabled:cursor-not-allowed disabled:opacity-50"
+                    className={`flex h-full min-w-[76px] items-center justify-center gap-1.5 rounded-xl border px-2.5 transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${fpsMenuOpen
+                        ? 'border-white/20 bg-white/[0.10] text-white'
+                        : 'border-white/[0.09] bg-white/[0.035] text-white/75 hover:bg-white/[0.07]'}`}
+                    title="选择 Spout2 输出帧率"
                 >
-                    <option value={30} className="bg-[#202226] text-white">30 FPS</option>
-                    <option value={60} className="bg-[#202226] text-white">60 FPS</option>
-                </select>
-            </label>
+                    <span className="flex flex-col items-start gap-0.5">
+                        <span className="text-[9px] leading-none text-white/40">输出帧率</span>
+                        <span className="text-xs font-semibold tabular-nums">{fpsBusy ? '…' : `${status?.fps ?? 60} FPS`}</span>
+                    </span>
+                    <ChevronDown size={13} className={`text-white/45 transition-transform duration-200 ${fpsMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                <AnimatePresence>
+                    {fpsMenuOpen && (
+                        <motion.div
+                            role="menu"
+                            aria-label="输出帧率"
+                            initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                            animate={{ opacity: 1, y: 0, scale: 1 }}
+                            exit={{ opacity: 0, y: 5, scale: 0.97 }}
+                            transition={{ duration: 0.16, ease: 'easeOut' }}
+                            className="absolute bottom-full right-0 z-[80] mb-2 w-[112px] overflow-hidden rounded-xl border border-white/[0.12] bg-[#202226] p-1.5 shadow-[0_10px_32px_rgba(0,0,0,0.45)]"
+                        >
+                            <div className="px-2 pb-1.5 pt-1 text-[9px] text-white/40">选择输出帧率</div>
+                            {[30, 60].map(option => {
+                                const selected = (status?.fps ?? 60) === option;
+                                return (
+                                    <button
+                                        key={option}
+                                        type="button"
+                                        role="menuitemradio"
+                                        aria-checked={selected}
+                                        disabled={fpsBusy || busy}
+                                        onClick={() => { void changeFps(String(option)); }}
+                                        className={`flex w-full items-center justify-between rounded-lg px-2 py-2 text-left text-xs transition-colors disabled:opacity-50 ${selected
+                                            ? 'bg-white/[0.10] font-semibold text-white'
+                                            : 'text-white/65 hover:bg-white/[0.06] hover:text-white'}`}
+                                    >
+                                        <span>{option} FPS</span>
+                                        {selected && <Check size={13} className="text-emerald-300" />}
+                                    </button>
+                                );
+                            })}
+                        </motion.div>
+                    )}
+                </AnimatePresence>
+            </div>
         </div>
     );
 };
