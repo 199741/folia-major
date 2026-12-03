@@ -1,0 +1,14 @@
+[package]
+name = "folia-spout-sender"
+version = "0.1.0"
+edition = "2021"
+description = "Folia Major Spout2 sender process"
+license = "BSD-2-Clause"
+
+[dependencies]
+spout2-rs = { version = "0.1.1", default-features = false, features = ["dx"] }
+
+[profile.release]
+strip = true
+lto = true
+codegen-units = 1
