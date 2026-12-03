@@ -154,6 +154,7 @@ export class SonnetPixiRuntime {
     } | null = null;
     private swapCover: import('pixi.js').Graphics | null = null;
     private resizeObserver: ResizeObserver | null = null;
+    private resizeRebuildTimer: number | null = null;
     private lastWidth = 0;
     private lastHeight = 0;
 
@@ -236,7 +237,9 @@ export class SonnetPixiRuntime {
         this.app.canvas.style.cssText = 'width:100%;height:100%;display:block';
         this.app.ticker.add(this.renderFrame);
         this.resizeObserver = new ResizeObserver(() => {
-            if (this.destroyed || !this.resizeToHost()) return;
+            if (this.destroyed || !this.resizeToHost(true)) return;
+            // Keep the existing scene painting while a resize gesture is in progress. The
+            // destructive typography/filter rebuild is coalesced after the host settles.
             if (this.options.paused) this.renderOnce();
         });
         this.resizeObserver.observe(this.options.host);
@@ -244,30 +247,46 @@ export class SonnetPixiRuntime {
         if (!this.options.paused) this.app.start();
     }
 
-    private resizeToHost() {
+    private resizeToHost(deferSceneRebuild = false) {
         if (this.destroyed) return false;
         const width = Math.max(this.options.host.clientWidth, 320);
         const height = Math.max(this.options.host.clientHeight, 240);
         if (width === this.lastWidth && height === this.lastHeight) return false;
         this.lastWidth = width;
         this.lastHeight = height;
-        // The texture-pool snap depends on the viewport, so a resize can move the pooled filter
-        // targets across a bucket boundary even though the setting never changed. The scenes'
-        // filters are sized from the canvas resolution when a scene is built, and every scene is
-        // rebuilt below.
         this.app.renderer.resize(
             width,
             height,
             resolveSonnetRenderResolution(width, height, this.options.tuning, this.options.renderScale),
         );
-        // Staged against the old viewport, so its layout no longer fits.
+        // A staged handover scene was laid out for the old viewport and cannot be reused.
         if (this.songSwap?.staged) {
             this.destroyScene(this.songSwap.staged.scene);
             this.songSwap.staged = null;
         }
-        this.clearScenes();
-        this.drawCredits(width, height);
-        this.drawOverlay(width, height);
+
+        const rebuildViewport = () => {
+            this.resizeRebuildTimer = null;
+            if (this.destroyed) return;
+            this.clearScenes();
+            this.drawCredits(this.lastWidth, this.lastHeight);
+            this.drawOverlay(this.lastWidth, this.lastHeight);
+            // A paused player has no ticker to pick up the rebuilt scene.
+            if (this.options.paused) this.renderOnce();
+        };
+
+        if (this.resizeRebuildTimer !== null) {
+            window.clearTimeout(this.resizeRebuildTimer);
+            this.resizeRebuildTimer = null;
+        }
+        if (deferSceneRebuild) {
+            // Interface-ratio controls can emit dozens of ResizeObserver notifications while
+            // dragging. Resizing the canvas is cheap; rebuilding every glyph and filter per
+            // notification clears the stage repeatedly and makes the picture visibly flash.
+            this.resizeRebuildTimer = window.setTimeout(rebuildViewport, 180);
+        } else {
+            rebuildViewport();
+        }
         return true;
     }
 
@@ -763,6 +782,10 @@ export class SonnetPixiRuntime {
         this.settleSongSwap();
         this.resizeObserver?.disconnect();
         this.resizeObserver = null;
+        if (this.resizeRebuildTimer !== null) {
+            window.clearTimeout(this.resizeRebuildTimer);
+            this.resizeRebuildTimer = null;
+        }
         this.app.stop();
         this.app.ticker.remove(this.renderFrame);
         this.clearScenes();
