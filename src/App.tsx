@@ -2879,7 +2879,6 @@ export default function App() {
             <AppNavigationSidebar
                 currentView={currentView}
                 isDaylight={isDaylight}
-                onNavigateHome={navigateToHome}
                 onNavigatePlayer={navigateToPlayer}
                 onNavigateQueue={() => navigateToLattice('queue')}
             />
