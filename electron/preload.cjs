@@ -238,6 +238,7 @@ contextBridge.exposeInMainWorld('electron', {
         ipcRenderer.on('main-window-click-through-changed', listener);
         return () => ipcRenderer.removeListener('main-window-click-through-changed', listener);
     },
+    getMultiDisplayList: () => ipcRenderer.invoke('multi-display-list'),
     getSpout2Status: () => ipcRenderer.invoke('spout2-get-status'),
     setSpout2Fps: (fps) => ipcRenderer.invoke('spout2-set-fps', fps),
     startSpout2: () => ipcRenderer.invoke('spout2-start'),
