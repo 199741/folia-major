@@ -131,6 +131,7 @@ export interface VisualizerSharedProps {
     sonnetTuning?: SonnetTuning;
     temperaTuning?: TemperaTuning;
     lumiereTuning?: LumiereTuning;
+    ticiTuning?: TiciTuning;
 }
 
 /**
