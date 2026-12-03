@@ -12,6 +12,7 @@ import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
 import SongHeader from './panelTab/shell/SongHeader';
 import TabDock from './panelTab/shell/TabDock';
+import Spout2PanelControl from './panelTab/Spout2PanelControl';
 import type { OnlineLyricsState } from '../types';
 import type { AudioQualityPreference } from '../types/onlineMusic';
 import type { ThemeSourceModel } from '../hooks/themeControllerState';
@@ -302,6 +303,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
             )}
             dock={<TabDock tabs={tabs} currentTab={currentTab} onTabChange={onTabChange} />}
             handle={null}
+            footer={<Spout2PanelControl />}
         >
             <div className="flex h-[var(--pn-tab-room)] min-h-[260px] w-full flex-col">
                 <div className="min-h-0 flex-1 overflow-hidden">
