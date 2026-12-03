@@ -2921,6 +2921,14 @@ export default function App() {
                     theme={theme}
                     isDaylight={isDaylight}
                     controls={<FloatingPlayerPanel model={playerPanelModel} embedded />}
+                    currentSongTitle={displaySong?.name ?? currentSong?.name ?? null}
+                    initialRules={lyricLineRules}
+                    initialStaffPolicy={lyricStaffPolicy}
+                    initialStaffMinDwellSeconds={lyricStaffMinDwellSeconds}
+                    initialStaffAbsorbMode={lyricStaffAbsorbMode}
+                    initialStaffPattern={lyricStaffPattern}
+                    loadPreviewLyrics={loadCurrentSongLyricPreview}
+                    onSaveLyricFilter={handleSaveLyricFilterPattern}
                 />
             )}
 
