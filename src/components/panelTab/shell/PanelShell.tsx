@@ -45,6 +45,8 @@ type PanelShellProps = {
     dock: React.ReactNode;
     /** The round button that opens and closes the panel. */
     handle: React.ReactNode;
+    /** Optional fixed control row at the bottom of the panel. */
+    footer?: React.ReactNode;
     /** The open tab's body. It may use --pn-tab-room, the height it can take before it scrolls here. */
     children: React.ReactNode;
 };
@@ -58,7 +60,7 @@ type PanelSurfaceProps = Omit<PanelShellProps, 'isOpen' | 'handle'> & {
     onLayoutUpdate: () => void;
 };
 
-const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, children, isDocked, layoutRef, onLayoutUpdate }) => {
+const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey, theme, isDaylight, header, dock, footer, children, isDocked, layoutRef, onLayoutUpdate }) => {
     const reduced = useKitReducedMotion();
     const bottomBarBottomPx = usePlayerBottomBarBottomPx();
     // What is under the surface: the handle, or a small gap. A variable, so the two heights below follow it at once.
@@ -126,8 +128,10 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
 
             {/* As wide as the surface, so the scrollbar (the kit's, as wide as the padding) lies in the surface's own padding. */}
             <div
-                className="st-t-unfold flex min-h-0 shrink flex-col overflow-hidden transition-[height]"
-                style={{ height: bodyHeight, marginInline: -PADDING_PX }}
+                className={`st-t-unfold flex min-h-0 ${footer ? 'flex-1' : 'shrink'} flex-col overflow-hidden transition-[height]`}
+                style={footer
+                    ? { minHeight: 0, marginInline: -PADDING_PX }
+                    : { height: bodyHeight, marginInline: -PADDING_PX }}
             >
                 <div
                     className="h-px shrink-0 bg-[var(--st-line)]"
@@ -144,6 +148,12 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
                     </div>
                 </div>
             </div>
+
+            {footer && (
+                <div className="mt-2 shrink-0 border-t border-[var(--st-line)] pt-2" style={{ marginInline: -PADDING_PX, paddingInline: PADDING_PX }}>
+                    {footer}
+                </div>
+            )}
 
         </motion.div>
     );
