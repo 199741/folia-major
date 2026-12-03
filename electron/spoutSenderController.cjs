@@ -70,35 +70,34 @@ function createSpoutSenderController({
     error: lastError,
   });
 
-  const onFrame = (bitmap) => {
-    if (!child || child.killed || !captureBounds || isWriting || !Buffer.isBuffer(bitmap)) return;
+  // Electron's beginFrameSubscription callback receives a NativeImage, not a Buffer.
+  // Use its actual pixel dimensions: on Windows this is already a physical-pixel bitmap.
+  const onFrame = (frameImage) => {
+    if (!child || child.killed || !captureBounds || isWriting || !frameImage || frameImage.isEmpty?.()) return;
     const window = getMainWindow();
     if (!window || window.isDestroyed()) return;
 
     try {
       const contentBounds = window.getContentBounds();
-      const display = screen.getDisplayMatching(contentBounds);
-      const scale = Number(display.scaleFactor) || 1;
-      const frameWidth = Math.round(contentBounds.width * scale);
-      const frameHeight = Math.round(contentBounds.height * scale);
-      if (frameWidth < 1 || frameHeight < 1 || bitmap.length < frameWidth * frameHeight * 4) return;
+      const bitmapSize = frameImage.getSize();
+      const frameWidth = Number(bitmapSize.width);
+      const frameHeight = Number(bitmapSize.height);
+      if (frameWidth < 1 || frameHeight < 1) return;
 
-      const image = nativeImage.createFromBitmap(bitmap, {
-        width: frameWidth,
-        height: frameHeight,
-        scaleFactor: scale,
-      });
+      // The subscribed image can differ from the window's logical dimensions on HiDPI displays.
+      const scaleX = frameWidth / Math.max(1, contentBounds.width);
+      const scaleY = frameHeight / Math.max(1, contentBounds.height);
       const rect = {
-        x: Math.max(0, Math.round(captureBounds.x * scale)),
-        y: Math.max(0, Math.round(captureBounds.y * scale)),
-        width: Math.max(1, Math.round(captureBounds.width * scale)),
-        height: Math.max(1, Math.round(captureBounds.height * scale)),
+        x: Math.max(0, Math.round(captureBounds.x * scaleX)),
+        y: Math.max(0, Math.round(captureBounds.y * scaleY)),
+        width: Math.max(1, Math.round(captureBounds.width * scaleX)),
+        height: Math.max(1, Math.round(captureBounds.height * scaleY)),
       };
       rect.width = Math.min(rect.width, frameWidth - rect.x);
       rect.height = Math.min(rect.height, frameHeight - rect.y);
       if (rect.x >= frameWidth || rect.y >= frameHeight || rect.width < 1 || rect.height < 1) return;
 
-      const cropped = image.crop(rect).resize({
+      const cropped = frameImage.crop(rect).resize({
         width: OUTPUT_WIDTH,
         height: OUTPUT_HEIGHT,
         quality: 'good',
@@ -106,7 +105,7 @@ function createSpoutSenderController({
       const bgra = cropped.toBitmap();
       if (bgra.length < MAX_FRAME_BYTES) return;
 
-      // Electron NativeImage.toBitmap() is BGRA on Windows; Spout helper's protocol is RGBA.
+      // Electron NativeImage.toBitmap() is BGRA on Windows; helper protocol is RGBA.
       const rgba = Buffer.allocUnsafe(MAX_FRAME_BYTES);
       for (let i = 0; i < MAX_FRAME_BYTES; i += 4) {
         rgba[i] = bgra[i + 2];
@@ -116,7 +115,8 @@ function createSpoutSenderController({
       }
 
       isWriting = true;
-      const accepted = child.stdin.write(rgba, (error) => {
+      const currentChild = child;
+      const accepted = currentChild.stdin.write(rgba, (error) => {
         isWriting = false;
         if (error) {
           lastError = error.message;
@@ -124,8 +124,7 @@ function createSpoutSenderController({
         }
       });
       if (!accepted) {
-        // Backpressure: do not queue a second full HD frame behind the current one.
-        child.stdin.once('drain', () => { isWriting = false; });
+        currentChild.stdin.once('drain', () => { isWriting = false; });
       }
       frames += 1;
     } catch (error) {
