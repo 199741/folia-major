@@ -39,7 +39,6 @@ import HomeNoticePanel from './HomeNoticePanel';
 import FoliaGrid3DView from './FoliaGrid3DView';
 import { buildOnlineGridTabs, OnlineGridTabsRow } from './OnlineGridTabs';
 import { openSettings } from '../../../../stores/useSettingsModalStore';
-import { useUpdateIndicator } from '../../../../hooks/useUpdateIndicator';
 import { useIsBottomLayoutCompact } from '../../../../stores/useBottomDockStore';
 
 // src/library/suites/grid/home/Grid3D.tsx
