@@ -34,6 +34,8 @@ type PopoverProps = {
     align?: PopoverAlign;
     /** As wide as the window, less a gutter at both sides. */
     fill?: boolean;
+    /** Opens as a detached, centered floating window instead of covering the anchor's panel. */
+    detached?: boolean;
     /** What takes focus on opening; without it, the first part that Tab would reach. */
     focusRef?: React.RefObject<HTMLElement | null>;
     id?: string;
@@ -45,7 +47,7 @@ type PopoverProps = {
 };
 
 export const Popover: React.FC<PopoverProps> = ({
-    anchorRef, open, onClose, side = 'under', align = 'start', fill = false, focusRef, className = '', children, ...naming
+    anchorRef, open, onClose, side = 'under', align = 'start', fill = false, detached = false, focusRef, className = '', children, ...naming
 }) => {
     const layerRef = useRef<HTMLDivElement>(null);
     const onCloseRef = useRef(onClose);
@@ -53,6 +55,7 @@ export const Popover: React.FC<PopoverProps> = ({
     // The window the anchor is in: the layer is drawn in it and placed against it.
     const [host, setHost] = useState<HTMLElement | null>(null);
     const [place, setPlace] = useState<PopoverPlace | null>(null);
+    const [detachedTokens, setDetachedTokens] = useState<React.CSSProperties>({});
     // A closed layer stays for as long as it takes to leave.
     const [present, setPresent] = useState(open);
     if (open && !present) {
@@ -60,8 +63,8 @@ export const Popover: React.FC<PopoverProps> = ({
     }
 
     useLayoutEffect(() => {
-        setHost(anchorRef.current?.closest<HTMLElement>('.st-window') ?? null);
-    }, [anchorRef, open]);
+        setHost(detached ? document.body : anchorRef.current?.closest<HTMLElement>('.st-window') ?? null);
+    }, [anchorRef, open, detached]);
 
     // Opening: the layer is in the window by now and has its own size. Before the paint it is
     // placed, takes focus, and starts to listen for what closes it.
@@ -71,8 +74,18 @@ export const Popover: React.FC<PopoverProps> = ({
         if (!open || !host || !anchor || !layer) {
             return undefined;
         }
-        const frame = host.getBoundingClientRect();
-        setPlace(placePopover(
+        if (detached) {
+            const computed = window.getComputedStyle(anchor);
+            const tokens: Record<string, string> = {};
+            ['--st-win', '--st-menu', '--st-pv', '--st-t1', '--st-t2', '--st-t3', '--st-line', '--st-line2', '--st-fill', '--st-fill2', '--st-accent', '--st-dur-fast', '--st-dur-move', '--st-ease-standard', '--st-ease-out'].forEach(name => {
+                const value = computed.getPropertyValue(name);
+                if (value) tokens[name] = value;
+            });
+            setDetachedTokens(tokens as React.CSSProperties);
+            setPlace(null);
+        } else {
+            const frame = host.getBoundingClientRect();
+            setPlace(placePopover(
             anchor.getBoundingClientRect(),
             { width: layer.offsetWidth, height: layer.scrollHeight },
             {
@@ -85,7 +98,8 @@ export const Popover: React.FC<PopoverProps> = ({
                 scrollTop: host.scrollTop,
             },
             { side, align, fill },
-        ));
+            ));
+        }
         // A part that cannot take focus (a disabled entry) is passed over.
         const asked = focusRef?.current?.matches(':disabled') ? null : focusRef?.current;
         (asked ?? layer.querySelector<HTMLElement>(TABBABLE) ?? layer).focus({ preventScroll: true });
@@ -106,18 +120,18 @@ export const Popover: React.FC<PopoverProps> = ({
         document.addEventListener('pointerdown', closeOnPress, true);
         layer.addEventListener('focusout', closeWhenFocusLeaves);
         anchor.addEventListener('focusout', closeWhenFocusLeaves);
-        window.addEventListener('scroll', closeOnScroll, true);
+        if (!detached) window.addEventListener('scroll', closeOnScroll, true);
         window.addEventListener('resize', close);
         return () => {
             document.removeEventListener('pointerdown', closeOnPress, true);
             layer.removeEventListener('focusout', closeWhenFocusLeaves);
             anchor.removeEventListener('focusout', closeWhenFocusLeaves);
-            window.removeEventListener('scroll', closeOnScroll, true);
+            if (!detached) window.removeEventListener('scroll', closeOnScroll, true);
             window.removeEventListener('resize', close);
             // Focus that is still in the layer goes back to the anchor.
             if (layer.contains(document.activeElement)) anchor.focus({ preventScroll: true });
         };
-    }, [open, host, anchorRef, focusRef, side, align, fill]);
+    }, [open, host, anchorRef, focusRef, side, align, fill, detached]);
 
     if (!host || !present) {
         return null;
@@ -126,9 +140,11 @@ export const Popover: React.FC<PopoverProps> = ({
     const placed = place?.side ?? side;
     const origin = fill || align === 'center' ? 'center' : align === 'end' ? 'right' : 'left';
     // Until it is placed it only has to have its own size.
-    const edges = place
-        ? { left: place.left, right: place.right, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }
-        : fill ? { left: POPOVER_GUTTER, right: POPOVER_GUTTER, top: 0 } : { left: 0, top: 0 };
+    const edges = detached
+        ? { position: 'fixed' as const, left: '50%', top: '50%', translate: '-50% -50%', maxWidth: 'min(560px, calc(100vw - 32px))', maxHeight: 'calc(100vh - 32px)' }
+        : place
+            ? { left: place.left, right: place.right, top: place.top, bottom: place.bottom, maxHeight: place.maxHeight }
+            : fill ? { left: POPOVER_GUTTER, right: POPOVER_GUTTER, top: 0 } : { left: 0, top: 0 };
 
     return createPortal(
         <div
@@ -155,13 +171,14 @@ export const Popover: React.FC<PopoverProps> = ({
             }}
             style={{
                 ...edges,
+                ...(detached ? detachedTokens : {}),
                 // It grows out of the corner at its anchor.
                 transformOrigin: `${origin} ${placed === 'over' ? 'bottom' : 'top'}`,
                 ...({ '--st-pop-shift': placed === 'over' ? '4px' : '-4px' } as React.CSSProperties),
                 // It holds focus without a mark of its own.
                 outline: 'none',
             }}
-            className={`st-pop st-scroll absolute z-30 flex flex-col overflow-y-auto overscroll-contain rounded-[10px] bg-[var(--st-menu)] text-[color:var(--st-t1)] shadow-[0_14px_36px_rgba(0,0,0,0.34),0_0_0_1px_var(--st-line2)] ${fill ? '' : 'w-max max-w-[calc(100%-16px)] '}${className}`}
+            className={`${detached ? 'st-window' : ''} st-pop st-scroll ${detached ? 'fixed' : 'absolute'} z-[100] flex flex-col overflow-y-auto overscroll-contain rounded-[10px] bg-[var(--st-menu)] text-[color:var(--st-t1)] shadow-[0_14px_36px_rgba(0,0,0,0.34),0_0_0_1px_var(--st-line2)] ${detached ? 'w-[min(560px,calc(100vw-32px))]' : fill ? '' : 'w-max max-w-[calc(100%-16px)] '}${className}`}
         >
             {children}
         </div>,
