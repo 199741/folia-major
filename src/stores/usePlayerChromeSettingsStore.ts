@@ -30,6 +30,9 @@ const PLAYER_BOTTOM_BAR_OFFSET_STORAGE_KEY = 'player_bottom_bar_offset';
 const PLAYER_CONTROL_SLOT_PRIMARY_STORAGE_KEY = 'player_control_slot_primary';
 const PLAYER_CONTROL_SLOT_SECONDARY_STORAGE_KEY = 'player_control_slot_secondary';
 const PLAYER_CAPSULE_ISLAND_STORAGE_KEY = 'player_capsule_island';
+const LEGACY_DEFAULT_CAPSULE_ISLAND: readonly PlayerControlSlotActionId[] = [
+    'volume', 'like', 'add-to-playlist', 'shuffle', 'subtitles', 'mark-moment', 'lyric-style',
+];
 
 /** All platforms default to the right; explicit choices are kept and malformed values ignored. */
 const readTitlebarSide = (): 'left' | 'right' => {
@@ -71,7 +74,13 @@ const readStoredCapsuleIsland = (slots: readonly PlayerControlSlotActionId[]): P
         return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
     }
     try {
-        return normalizeCapsuleIsland(JSON.parse(raw), slots);
+        const saved = JSON.parse(raw);
+        // The old built-in arrangement put "like" in the hover island. Move that exact untouched
+        // default arrangement to the new bottom-bar slot without disturbing user-customized layouts.
+        if (Array.isArray(saved) && JSON.stringify(saved) === JSON.stringify(LEGACY_DEFAULT_CAPSULE_ISLAND)) {
+            return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
+        }
+        return normalizeCapsuleIsland(saved, slots);
     } catch {
         return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
     }
@@ -83,18 +92,23 @@ const writeStoredPlayerControlLayout = (layout: PlayerControlLayout) => {
     setStoredString(PLAYER_CAPSULE_ISLAND_STORAGE_KEY, JSON.stringify(layout.island));
 };
 
-const initialSlotPrimary = readStoredPlayerControlSlot(
+const storedSlotPrimary = readStoredPlayerControlSlot(
     PLAYER_CONTROL_SLOT_PRIMARY_STORAGE_KEY,
     DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY,
 );
-// 两个槽位存成同一个（旧版本手改过存储）时，右边那个回到默认，不让一个控件出现两次。
 const storedSlotSecondary = readStoredPlayerControlSlot(
     PLAYER_CONTROL_SLOT_SECONDARY_STORAGE_KEY,
     DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY,
 );
-const initialSlotSecondary = storedSlotSecondary !== initialSlotPrimary
-    ? storedSlotSecondary
-    : initialSlotPrimary === DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY ? DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY : DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY;
+// Migrate only the untouched previous default pair. Explicitly customized slot choices stay as-is.
+const isLegacyDefaultSlotPair = storedSlotPrimary === 'loop' && storedSlotSecondary === 'lyrics-timeline';
+const initialSlotPrimary = isLegacyDefaultSlotPair ? DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY : storedSlotPrimary;
+// 两个槽位存成同一个（旧版本手改过存储）时，右边那个回到默认，不让一个控件出现两次。
+const initialSlotSecondary = isLegacyDefaultSlotPair
+    ? DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY
+    : storedSlotSecondary !== initialSlotPrimary
+        ? storedSlotSecondary
+        : initialSlotPrimary === DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY ? DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY : DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY;
 
 export type PlayerChromeSettingsState = {
     hidePlayerProgressBar: boolean;
