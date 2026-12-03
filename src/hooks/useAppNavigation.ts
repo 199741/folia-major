@@ -44,7 +44,6 @@ type LocalMusicNavigationState = {
 export type { NavigationHistoryState };
 
 const LAST_APP_VIEW_KEY = 'last_app_view';
-const OPEN_PLAYER_ON_LAUNCH_KEY = 'open_player_on_launch';
 
 const buildHistoryState = (
     view: ViewState,
@@ -97,36 +96,24 @@ const getSearchHistorySnapshot = (): NavigationHistoryState['search'] => {
 };
 
 /**
- * Which view a launch lands on. "Open player on launch" means "open the playback surface", so it
- * follows the stored playback entry preference and reuses the capsule's Lattice rule: Lattice only
- * when it can actually show something (non-empty queue), otherwise the player.
+ * Folia Major's startup destination is always its custom player workspace.
+ * The original Folia home and Lattice remain available through explicit navigation.
+ * Keep the input shape stable for callers/tests that still exercise the startup resolver.
  */
-export const resolveStartupView = ({
-    openPlayerOnLaunch,
-    playbackEntryView,
-    queueLength,
-}: {
+export const resolveStartupView = (_options: {
     openPlayerOnLaunch: boolean;
     playbackEntryView: PlaybackEntryView;
     queueLength: number;
-}): 'home' | 'player' | 'lattice' => {
-    if (!openPlayerOnLaunch) return 'home';
-    if (queueLength <= 0) return 'player';
-    return resolvePlayerCapsuleNavigationTarget('home', playbackEntryView) ?? 'player';
-};
+}): 'player' => 'player';
 
-/** Whether a launch wanted Lattice but had to start on the player because the queue was not restored yet. */
-export const isStartupLatticeDeferred = ({
-    openPlayerOnLaunch,
-    playbackEntryView,
-}: {
+/** Deferred Lattice startup is disabled: a restored queue must not replace the default player view. */
+export const isStartupLatticeDeferred = (_options: {
     openPlayerOnLaunch: boolean;
     playbackEntryView: PlaybackEntryView;
-}): boolean => openPlayerOnLaunch && playbackEntryView === 'lattice';
+}): boolean => false;
 
 // The last session is restored asynchronously (IndexedDB), so the queue is still empty when the
 // startup view is chosen; a deferred Lattice launch waits at most this long for it.
-const STARTUP_LATTICE_RESTORE_WINDOW_MS = 10000;
 
 // Folia Major opens directly into its custom player workspace on every launch.
 // The original Folia home remains available through the command palette.
