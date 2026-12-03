@@ -80,7 +80,7 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, a
                 type="button"
                 onClick={onShowCover}
                 inert={isBig}
-                className={`st-page-in st-t-move absolute left-[60px] right-11 top-[5px] flex flex-col text-left transition-[opacity,translate] ${isBig ? '-translate-y-1 opacity-0' : ''}`}
+                className={`st-page-in st-t-move absolute left-[60px] right-16 top-[5px] flex flex-col text-left transition-[opacity,translate] ${isBig ? '-translate-y-1 opacity-0' : ''}`}
             >
                 <span className="truncate text-sm font-semibold leading-5">{currentSong?.name || t('ui.noTrack')}</span>
                 <span className="truncate text-xs leading-[18px] text-[color:var(--st-t2)]">{sourceLabel} · 队列 {queueCount} 首</span>
