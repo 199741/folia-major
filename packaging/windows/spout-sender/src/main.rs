@@ -3,7 +3,8 @@
 // and streams tightly packed RGBA frames to stdin. Keeping the Spout SDK in a separate process
 // isolates native GPU/driver failures from the Electron main process.
 //
-// stdin protocol: exactly width * height * 4 bytes per frame, repeated until EOF.
+// stdin protocol: tightly packed BGRA frames, exactly width * height * 4 bytes per frame.
+// The helper swaps red/blue in-place to RGBA before handing the pixels to the Spout SDK.
 // stdout protocol: JSONL lifecycle/diagnostic events for the parent process.
 
 use std::io::{self, Read};
@@ -99,6 +100,12 @@ fn run() -> Result<(), String> {
         io::stdin()
             .read_exact(&mut frame[1..])
             .map_err(|error| format!("truncated frame on stdin: {error}"))?;
+
+        // Electron NativeImage supplies BGRA on Windows. Convert to the RGBA format expected
+        // by spout2-rs in optimized native code rather than doing this per-pixel in JavaScript.
+        for pixel in frame.chunks_exact_mut(4) {
+            pixel.swap(0, 2);
+        }
 
         // The producer normally paces frames. This guard prevents accidental overrun from
         // flooding the Spout sender if a caller sends faster than its configured frame rate.
