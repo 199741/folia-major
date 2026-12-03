@@ -32,6 +32,7 @@ function createSpoutSenderController({
   resolveSenderPath,
   platform = process.platform,
   logger = console,
+  initialFps = 60,
 }) {
   let child = null;
   let frameSubscriptionActive = false;
@@ -39,6 +40,8 @@ function createSpoutSenderController({
   let isWriting = false;
   let frames = 0;
   let lastError = null;
+  let fps = initialFps === 30 ? 30 : 60;
+  let lastCapturedAt = 0;
 
   const captureWindow = () => (getCaptureWindow ? getCaptureWindow() : getMainWindow());
 
@@ -68,7 +71,7 @@ function createSpoutSenderController({
     senderName: 'VJ Lyric Animation',
     width: OUTPUT_WIDTH,
     height: OUTPUT_HEIGHT,
-    fps: 60,
+    fps,
     frames,
     error: lastError,
   });
@@ -76,9 +79,12 @@ function createSpoutSenderController({
   // Electron's beginFrameSubscription callback receives a NativeImage, not a Buffer.
   // Use its actual pixel dimensions: on Windows this is already a physical-pixel bitmap.
   const onFrame = (frameImage) => {
+    const now = Date.now();
+    if (now - lastCapturedAt < 1000 / fps) return;
     if (!child || child.killed || !captureBounds || isWriting || !frameImage || frameImage.isEmpty?.()) return;
     const window = captureWindow();
     if (!window || window.isDestroyed()) return;
+    lastCapturedAt = now;
 
     try {
       const contentBounds = window.getContentBounds();
@@ -148,7 +154,7 @@ function createSpoutSenderController({
         '--name', 'VJ Lyric Animation',
         '--width', String(OUTPUT_WIDTH),
         '--height', String(OUTPUT_HEIGHT),
-        '--fps', '60',
+        '--fps', String(fps),
       ], { stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
 
       const senderProcess = child;
@@ -197,6 +203,25 @@ function createSpoutSenderController({
     }
   };
 
+  const setFps = (value) => {
+    const nextFps = Number(value);
+    if (nextFps !== 30 && nextFps !== 60) return getStatus();
+    if (nextFps === fps) return getStatus();
+
+    const bounds = captureBounds;
+    const wasRunning = Boolean(child && !child.killed && child.exitCode === null);
+    stop();
+    fps = nextFps;
+    captureBounds = bounds;
+    lastCapturedAt = 0;
+
+    if (wasRunning) {
+      start();
+      if (captureBounds) setBounds(captureBounds);
+    }
+    return getStatus();
+  };
+
   const setBounds = (value) => {
     captureBounds = validBounds(value);
     const window = captureWindow();
@@ -219,7 +244,7 @@ function createSpoutSenderController({
   };
 
   app?.on?.('before-quit', stop);
-  return { start, stop, setBounds, getStatus };
+  return { start, stop, setBounds, setFps, getStatus };
 }
 
 module.exports = { createSpoutSenderController, validBounds, OUTPUT_WIDTH, OUTPUT_HEIGHT };
