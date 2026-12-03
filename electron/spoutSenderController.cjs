@@ -40,7 +40,7 @@ function createSpoutSenderController({
   let frames = 0;
   let lastError = null;
 
-  const captureWindow = () => getCaptureWindow?.() ?? getMainWindow();
+  const captureWindow = () => (getCaptureWindow ? getCaptureWindow() : getMainWindow());
 
   const stopSubscription = () => {
     const window = captureWindow();
