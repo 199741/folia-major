@@ -8,6 +8,7 @@ type PlayerLyricsRailProps = {
     onSeek?: (timeSeconds: number) => void;
     theme: Theme;
     isDaylight: boolean;
+    controls?: React.ReactNode;
 };
 
 const formatTime = (seconds: number) => {
@@ -16,11 +17,12 @@ const formatTime = (seconds: number) => {
 };
 
 /** Fixed lyric column for the reference player workspace. It reads the same timed lines as the visualizer. */
-const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek, theme, isDaylight }) => {
+const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek, theme, isDaylight, controls }) => {
     const visibleLines = lines.map((line, originalIndex) => ({ line, originalIndex }));
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const activeLineRef = useRef<HTMLButtonElement>(null);
     const [isManualBrowsing, setIsManualBrowsing] = useState(false);
+    const [activeView, setActiveView] = useState<'lyrics' | 'controls'>('lyrics');
 
     const scrollToActiveLine = (behavior: ScrollBehavior = 'smooth') => {
         const container = scrollContainerRef.current;
@@ -52,19 +54,23 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
             data-testid="player-lyrics-rail"
             className={`st-window fixed right-0 top-0 z-[35] flex h-full w-[clamp(256px,22vw,340px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
         >
-            <header className={`flex h-[72px] shrink-0 items-center justify-between gap-3 border-b px-4 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
-                <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
-                {isManualBrowsing ? (
-                    <button
-                        type="button"
-                        onClick={() => {
-                            setIsManualBrowsing(false);
-                            scrollToActiveLine();
-                        }}
-                        className={`shrink-0 rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors ${isDaylight ? 'bg-black/[0.05] text-zinc-700 hover:bg-black/[0.09]' : 'bg-white/[0.08] text-zinc-200 hover:bg-white/[0.13]'}`}
-                    >回到当前播放</button>
-                ) : <span className="shrink-0 text-xs text-zinc-500">{lines.length} 行</span>}
+            <header className={`flex h-[72px] shrink-0 items-center justify-between gap-3 border-b px-3 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
+                <div className="min-w-0">
+                    <h2 className="text-[15px] font-semibold tracking-wide">{activeView === 'lyrics' ? '歌词' : '播放器'}</h2>
+                    <span className="text-[10px] text-zinc-500">{activeView === 'lyrics' ? (isManualBrowsing ? '浏览中' : `${lines.length} 行`) : '播放控制与设置'}</span>
+                </div>
+                <div className={`flex shrink-0 rounded-lg p-1 ${isDaylight ? 'bg-black/[0.05]' : 'bg-white/[0.06]'}`}>
+                    <button type="button" onClick={() => setActiveView('lyrics')}
+                        className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'lyrics' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>歌词</button>
+                    <button type="button" onClick={() => setActiveView('controls')}
+                        className={`rounded-md px-3 py-1.5 text-xs transition-colors ${activeView === 'controls' ? (isDaylight ? 'bg-white text-zinc-900 shadow-sm' : 'bg-white/[0.14] text-white') : 'text-zinc-500 hover:text-zinc-200'}`}>控制</button>
+                </div>
             </header>
+            {activeView === 'controls' ? (
+                <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-embedded-controls">
+                    {controls ?? <div className="p-4 text-xs text-zinc-500">播放器控制暂不可用</div>}
+                </div>
+            ) : (
             <div
                 ref={scrollContainerRef}
                 onWheel={() => setIsManualBrowsing(true)}
@@ -103,6 +109,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                     <div className="px-4 py-10 text-center text-xs text-zinc-600">暂无歌词</div>
                 )}
             </div>
+            )}
         </aside>
     );
 };
