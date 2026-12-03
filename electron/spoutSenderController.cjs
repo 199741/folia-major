@@ -108,18 +108,13 @@ function createSpoutSenderController({
       const bgra = cropped.toBitmap();
       if (bgra.length < MAX_FRAME_BYTES) return;
 
-      // Electron NativeImage.toBitmap() is BGRA on Windows; helper protocol is RGBA.
-      const rgba = Buffer.allocUnsafe(MAX_FRAME_BYTES);
-      for (let i = 0; i < MAX_FRAME_BYTES; i += 4) {
-        rgba[i] = bgra[i + 2];
-        rgba[i + 1] = bgra[i + 1];
-        rgba[i + 2] = bgra[i];
-        rgba[i + 3] = bgra[i + 3];
-      }
+      // Pass Electron's native BGRA bitmap directly to the helper. The native sender
+      // converts channels in-place, avoiding a 2-million-pixel JavaScript loop at 60 FPS.
+      if (bgra.length !== MAX_FRAME_BYTES) return;
 
       isWriting = true;
       const currentChild = child;
-      const accepted = currentChild.stdin.write(rgba, (error) => {
+      const accepted = currentChild.stdin.write(bgra, (error) => {
         isWriting = false;
         if (error) {
           lastError = error.message;
