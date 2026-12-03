@@ -16,6 +16,7 @@ import AppShell from './components/app/AppShell';
 import AppNavigationSidebar from './components/app/navigation/AppNavigationSidebar';
 import Home from './components/app/Home';
 import PlayerPanel from './components/app/PlayerPanel';
+import FloatingPlayerPanel from './components/FloatingPlayerPanel';
 import PlayerLyricsRail from './components/app/player-panel/PlayerLyricsRail';
 import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
@@ -2953,6 +2954,7 @@ export default function App() {
 
             {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <PlayerPanel model={playerPanelModel} />
+                <FloatingPlayerPanel model={playerPanelModel} />
             )}
 
             <ThemeQuickEditorHost onSaveAiTheme={saveEditedAiDualTheme} onSaveCustomTheme={saveCustomDualTheme} />
