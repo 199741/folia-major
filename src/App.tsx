@@ -17,7 +17,6 @@ import AppNavigationSidebar from './components/app/navigation/AppNavigationSideb
 import Home from './components/app/Home';
 import PlayerPanel from './components/app/PlayerPanel';
 import PlayerLyricsRail from './components/app/player-panel/PlayerLyricsRail';
-import FloatingControlsPanel from './components/app/player-panel/FloatingControlsPanel';
 import ThemeQuickEditorHost from './components/panelTab/ThemeQuickEditor';
 import AppDialogs from './components/app/dialogs/AppDialogs';
 import { useProviderSignOut } from './components/app/dialogs/useProviderSignOut';
@@ -2911,10 +2910,6 @@ export default function App() {
                     theme={theme}
                     isDaylight={isDaylight}
                 />
-            )}
-
-            {currentView === 'player' && (
-                <FloatingControlsPanel panel={playerPanelModel.panelProps} />
             )}
 
             <StageSessionEmptyState
