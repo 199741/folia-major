@@ -60,6 +60,7 @@ type TrackRowsProps = {
     onMove?: (from: number, to: number) => void;
     storageKey?: string;
     secondaryText?: (song: SongResult, index: number) => string;
+    onEndReached?: () => void;
 };
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
@@ -107,7 +108,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     );
 };
 
-const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, storageKey = 'default', secondaryText }) => {
+const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd, onRemove, onMove, storageKey = 'default', secondaryText, onEndReached }) => {
     const listRef = useListRef(null);
     const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
     const [dropIndex, setDropIndex] = useState<number | null>(null);
@@ -147,7 +148,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
     }, [currentSong, initialScrollOffset, listRef, songs]);
 
     return (
-        <div className="h-full min-h-0 w-full" onTouchMove={event => {
+        <div className="h-full min-h-0 w-full" onScrollCapture={event => { const element = event.target as HTMLElement; if (element.scrollHeight - element.scrollTop - element.clientHeight < 320) onEndReached?.(); }} onTouchMove={event => {
             if (draggingIndex === null) return;
             const touch = event.touches[0];
             if (!touch) return;
@@ -278,7 +279,11 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const localSongResults = useMemo(() => buildLocalQueue(localSongs, undefined, undefined, LIST_ROW_COVER_SIZE), [localSongs]);
     const [selectedPlaylist, setSelectedPlaylist] = useState<string | null>(null);
     const [providerLikedSongs, setProviderLikedSongs] = useState<SongResult[]>([]);
+    const [providerLikedNextOffset, setProviderLikedNextOffset] = useState(0);
     const [isProviderLikedLoading, setIsProviderLikedLoading] = useState(false);
+    const [isProviderLikedLoadingMore, setIsProviderLikedLoadingMore] = useState(false);
+    const [localLikedVisibleCount, setLocalLikedVisibleCount] = useState(50);
+    const providerLikedLoadLock = useRef(false);
     const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
     const [isProviderPlaylistLoading, setIsProviderPlaylistLoading] = useState(false);
     const [providerPlaylistError, setProviderPlaylistError] = useState(false);
@@ -391,88 +396,78 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         const ids = providerAccount?.likedSongIds ?? [];
         const signature = JSON.stringify(ids);
         const cached = activeProvider ? providerLikedSongsCache.get(activeProvider) : undefined;
+        setProviderLikedNextOffset(0);
         if (!activeProvider || providerAccount?.status !== 'authenticated') {
-            setProviderLikedSongs([]);
-            setIsProviderLikedLoading(false);
+            setProviderLikedSongs([]); setIsProviderLikedLoading(false);
             return () => { alive = false; };
         }
         if (ids.length === 0) {
-            setProviderLikedSongs([]);
-            setIsProviderLikedLoading(false);
+            setProviderLikedSongs([]); setIsProviderLikedLoading(false);
             providerLikedSongsCache.set(activeProvider, { signature, songs: [] });
             return () => { alive = false; };
         }
         if (cached?.signature === signature) {
-            setProviderLikedSongs(cached.songs);
-            setIsProviderLikedLoading(false);
+            setProviderLikedSongs(cached.songs); setProviderLikedNextOffset(cached.songs.length); setIsProviderLikedLoading(false);
             return () => { alive = false; };
         }
-
-        // Keep already-resolved songs whose provider IDs are still in the account list.
-        // A single like/unlike therefore fetches only the changed song instead of reloading
-        // every detail batch (the liked list can contain thousands of tracks).
         const wantedIds = new Set(ids.map(String));
         const resolvedById = new Map<string, SongResult>();
         for (const song of cached?.songs ?? []) {
             const source = getPlaybackSourceRef(song);
-            if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) {
-                resolvedById.set(String(source.mediaId), song);
-            }
+            if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) resolvedById.set(String(source.mediaId), song);
         }
-        const orderedResolved = () => ids.flatMap(id => {
-            const song = resolvedById.get(String(id));
-            return song ? [song] : [];
-        });
-        setProviderLikedSongs(orderedResolved());
-        const missingIds = ids.filter(id => !resolvedById.has(String(id)));
-        if (missingIds.length === 0) {
-            const songs = orderedResolved();
-            setProviderLikedSongs(songs);
-            providerLikedSongsCache.set(activeProvider, { signature, songs });
-            setIsProviderLikedLoading(false);
-            return () => { alive = false; };
-        }
-
+        const initialIds = ids.slice(0, 50);
+        const orderedInitial = () => initialIds.flatMap(id => { const song = resolvedById.get(String(id)); return song ? [song] : []; });
+        setProviderLikedSongs(orderedInitial());
         setIsProviderLikedLoading(true);
-        // Read only missing details in bounded batches; successful batches remain visible if
-        // another batch fails, and stale-but-still-liked cached songs are never discarded.
         void (async () => {
-            const batchSize = 25;
             let allBatchesSucceeded = true;
-            for (let start = 0; start < missingIds.length; start += batchSize) {
+            for (let offset = 0; offset < initialIds.length; offset += 25) {
                 if (!alive) return;
-                const batch = missingIds.slice(start, start + batchSize);
+                const batch = initialIds.slice(offset, offset + 25).filter(id => !resolvedById.has(String(id)));
+                if (!batch.length) continue;
                 try {
                     const details = await omni.getSongDetails(activeProvider, batch);
                     for (const detail of details) {
                         if (detail.status !== 'found') continue;
                         const song = detail.song as SongResult;
                         const source = getPlaybackSourceRef(song);
-                        if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) {
-                            resolvedById.set(String(source.mediaId), song);
-                        }
+                        if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) resolvedById.set(String(source.mediaId), song);
                     }
-                    if (alive) setProviderLikedSongs(orderedResolved());
+                    if (alive) setProviderLikedSongs(orderedInitial());
                 } catch (error) {
                     allBatchesSucceeded = false;
-                    console.warn('[PlayerPanel] Failed to read provider liked-song batch:', {
-                        providerId: activeProvider,
-                        offset: start,
-                        batchSize: batch.length,
-                        error,
-                    });
+                    console.warn('[PlayerPanel] Failed to read initial provider liked-song batch:', { providerId: activeProvider, offset, error });
                 }
             }
-            if (alive && allBatchesSucceeded) {
-                const songs = orderedResolved();
-                setProviderLikedSongs(songs);
-                providerLikedSongsCache.set(activeProvider, { signature, songs });
+            if (alive) {
+                setProviderLikedNextOffset(initialIds.length);
+                if (allBatchesSucceeded && ids.length <= 50) providerLikedSongsCache.set(activeProvider, { signature, songs: orderedInitial() });
             }
-        })().finally(() => {
-            if (alive) setIsProviderLikedLoading(false);
-        });
+        })().finally(() => { if (alive) setIsProviderLikedLoading(false); });
         return () => { alive = false; };
     }, [activeProvider, providerAccount?.likedSongIds, providerAccount?.status]);
+
+    const loadMoreProviderLikedSongs = async () => {
+        const ids = providerAccount?.likedSongIds ?? [];
+        if (!activeProvider || providerAccount?.status !== 'authenticated' || providerLikedLoadLock.current || providerLikedNextOffset >= ids.length) return;
+        providerLikedLoadLock.current = true; setIsProviderLikedLoadingMore(true);
+        const start = providerLikedNextOffset; const pageIds = ids.slice(start, start + 50); const signature = JSON.stringify(ids);
+        try {
+            const loaded: SongResult[] = [];
+            for (let offset = 0; offset < pageIds.length; offset += 25) {
+                const details = await omni.getSongDetails(activeProvider, pageIds.slice(offset, offset + 25));
+                for (const detail of details) if (detail.status === 'found') loaded.push(detail.song as SongResult);
+            }
+            const merged = [...providerLikedSongs, ...loaded];
+            const byId = new Map(merged.map(song => { const source = getPlaybackSourceRef(song); return [source.kind === 'online' ? String(source.mediaId) : String(song.id), song] as const; }));
+            const ordered = ids.flatMap(id => { const song = byId.get(String(id)); return song ? [song] : []; });
+            setProviderLikedSongs(ordered); setProviderLikedNextOffset(start + pageIds.length);
+            if (start + pageIds.length >= ids.length) providerLikedSongsCache.set(activeProvider, { signature, songs: ordered });
+        } catch (error) {
+            console.warn('[PlayerPanel] Failed to load next provider liked-song page:', { providerId: activeProvider, offset: start, error });
+        } finally { providerLikedLoadLock.current = false; setIsProviderLikedLoadingMore(false); }
+    };
     const setQueue = usePlaybackStore(state => state.setPlayQueue);
     const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
     const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' ? <button type="button" onClick={() => { if (playQueue.length > 0 && window.confirm(`确定清空全部 ${playQueue.length} 首队列歌曲吗？`)) onClearQueue(); }} disabled={playQueue.length === 0} className="text-white/40 transition-colors hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-20">清空队列</button> : page === 'history' && records.length > 0 && historyScope ? <button type="button" onClick={() => { if (window.confirm('确定清空当前音源的播放历史吗？')) forgetPlays([historyScope], records.map(getPlaybackSongKey)); }} className="text-white/40 transition-colors hover:text-red-300">清空历史</button> : null}</div>;
@@ -480,12 +475,15 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="local-library" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div><span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span><span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">导入操作将在首页本地音乐页继续</span><button type="button" onClick={onOpenLocalLibrary} className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] px-4 py-2.5 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/[0.12]">打开本地音乐管理</button></div>}</div></div>;
     if (page === 'liked') {
         const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated');
-        const likedSongs = hasProviderAccount ? providerLikedSongs : (favoriteContent.playlist?.entries.map(entry => entry.song) ?? []);
+        const allLocalLikedSongs = favoriteContent.playlist?.entries.map(entry => entry.song) ?? [];
+        const likedSongs = hasProviderAccount ? providerLikedSongs : allLocalLikedSongs.slice(0, localLikedVisibleCount);
         const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length);
         const likedSourceLabel = hasProviderAccount
             ? (activeProvider === 'netease' ? '网易云音乐' : activeProvider === 'qq' ? 'QQ 音乐' : activeProvider)
             : 'Folia 收藏';
         const isLikedLoading = hasProviderAccount ? isProviderLikedLoading : !favoriteContent.isLoaded;
+        const hasMoreLikedSongs = hasProviderAccount ? providerLikedNextOffset < (providerAccount?.likedSongIds.length ?? 0) : localLikedVisibleCount < allLocalLikedSongs.length;
+        const loadMoreLikedSongs = () => { if (hasProviderAccount) void loadMoreProviderLikedSongs(); else setLocalLikedVisibleCount(count => Math.min(allLocalLikedSongs.length, count + 50)); };
         return (
             <div className="flex h-full min-h-0 flex-col">
                 {header(`我喜欢 · ${likedSourceLabel}`, likedCount)}
@@ -521,7 +519,9 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                                 }
                             }}
                             storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`}
+                            onEndReached={hasMoreLikedSongs && !isProviderLikedLoadingMore ? loadMoreLikedSongs : undefined}
                         />
+                        {hasMoreLikedSongs && <div className="py-3 text-center text-[11px] text-white/35">{isProviderLikedLoadingMore ? '正在加载接下来的 50 首…' : `已显示 ${likedSongs.length} 首，继续向下滚动加载`}</div>}
                     ) : (
                         <div className="flex h-full flex-col items-center justify-center px-5 text-center">
                             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><Music2 size={23} /></div>
