@@ -196,8 +196,8 @@ export const useObsBrowserSourcePublisher = ({
         monetPortrait: MonetPortraitImage | null;
         temperaLayer: { id: string; name: string; url: string }[];
     }>({ cappellaEmoji: [], cappellaAvatar: [], monetBackground: null, monetPortrait: null, temperaLayer: [] });
-    const isExternallyRendering = (status.enabled || status.spoutEnabled) && status.clientCount > 0;
-    const isPublishingForRenderer = (status.enabled || status.spoutEnabled) && status.clientCount > 0;
+    const isExternallyRendering = Boolean(status.enabled || status.spoutEnabled) && status.clientCount > 0;
+    const isPublishingForRenderer = isExternallyRendering;
     const lastPublishedClockRef = useRef<ObsBrowserSourceClock | null>(null);
     const lastClockPublishMsRef = useRef(0);
     const configPublicationTrackerRef = useRef(new ObsBrowserSourceConfigPublicationTracker());
