@@ -2568,6 +2568,7 @@ const spoutSender = createSpoutSenderController({
   screen,
   getMainWindow: () => mainWindow,
   getCaptureWindow: () => spoutRenderWindow,
+  initialFps: store.get('spout2-fps', 60),
   resolveSenderPath: () => {
     const override = process.env.FOLIA_SPOUT_SENDER_PATH;
     if (override) return fs.existsSync(override) ? override : null;
@@ -7577,6 +7578,18 @@ ipcMain.handle('spout2-get-status', createSenderGuardedHandler({
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
   handler: () => spoutSender.getStatus(),
 }));
+ipcMain.handle('spout2-set-fps', createSenderGuardedHandler({
+  channel: 'spout2-set-fps',
+  isTrusted: (event) => isTrustedMainWindowContents(event.sender),
+  handler: (_event, fps) => {
+    const status = spoutSender.setFps(fps);
+    store.set('spout2-fps', status.fps);
+    if (spoutRenderWindow && !spoutRenderWindow.isDestroyed()) {
+      spoutRenderWindow.webContents.setFrameRate(status.fps);
+    }
+    return status;
+  },
+}));
 ipcMain.handle('spout2-start', createSenderGuardedHandler({
   channel: 'spout2-start',
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
@@ -7598,7 +7611,7 @@ ipcMain.handle('spout2-start', createSenderGuardedHandler({
             sandbox: true,
           },
         });
-        spoutRenderWindow.webContents.setFrameRate(60);
+        spoutRenderWindow.webContents.setFrameRate(status.fps);
         spoutRenderWindow.on('closed', () => {
           spoutRenderWindow = null;
           spoutSender.stop();
