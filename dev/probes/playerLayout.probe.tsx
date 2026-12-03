@@ -91,6 +91,7 @@ const PlayerLayoutProbe: React.FC = () => {
                 </PlayerBottomBarLayoutContext.Provider>
                 <FloatingPlayerControls currentSong={{ name: 'Layout probe' }} playerState={PlayerState.PLAYING}
                     currentTime={clock} duration={180} loopMode="all" currentView="player" audioSrc={null}
+                    playbackRate={1} onPlaybackRateChange={noop}
                     canTogglePlay lyrics={null} onSeek={noop} onTogglePlay={noop} onToggleLoop={noop}
                     onNavigateToPlayer={noop} isDaylight={false} isHidden={hidden}
                     slotPrimary="loop" slotSecondary="lyrics-timeline" slotContext={{
