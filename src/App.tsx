@@ -2953,8 +2953,10 @@ export default function App() {
             <PonderHost theme={theme} isDaylight={isDaylight} />
 
             {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
-                <PlayerPanel model={playerPanelModel} />
-                <FloatingPlayerPanel model={playerPanelModel} />
+                <>
+                    <PlayerPanel model={playerPanelModel} />
+                    <FloatingPlayerPanel model={playerPanelModel} />
+                </>
             )}
 
             <ThemeQuickEditorHost onSaveAiTheme={saveEditedAiDualTheme} onSaveCustomTheme={saveCustomDualTheme} />
