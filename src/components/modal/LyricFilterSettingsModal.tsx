@@ -257,11 +257,100 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
 
     const saveDisabled = Boolean(staffPatternError) || hasUncheckedRule || isSaving;
 
+    const previewContent = (
+        <>
+            {tab === 'song' ? (
+                <LyricFilterPreviewList
+                    isLoading={isLoadingPreview}
+                    rows={preview.rows}
+                    staff={preview.staff}
+                    staffPolicy={draftStaffPolicy}
+                    ruleLabel={ruleLabel}
+                    pickedIndex={picked?.index ?? null}
+                    onPickLine={handlePickLine}
+                />
+            ) : (
+                <LibraryHitList scan={scan} songCount={librarySongs ? librarySongs.length : null} ruleName={ruleName} />
+            )}
+            <LyricRuleSuggest
+                anchorRef={pickedRef}
+                open={picked !== null}
+                suggestions={suggestions}
+                stats={id => perRule.get(id)}
+                hasLibrary={hasLibrary}
+                onAdd={handleAddSuggestion}
+                onClose={() => setPicked(null)}
+            />
+        </>
+    );
+
+    // The settings sheet keeps its wide two-pane layout. The player rail gets a purpose-built
+    // single-column layout so the preview, rules and staff options read naturally at narrow width.
+    const inlineEditorContent = (
+        <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-5">
+            <section className="mt-3 overflow-hidden rounded-xl bg-[var(--st-card)] shadow-[0_0_0_1px_var(--st-line)]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--st-line)] px-3 py-3">
+                    <Segmented
+                        value={tab}
+                        onChange={setTab}
+                        options={[
+                            { value: 'song', label: t('lyricFilter.tabSong') },
+                            {
+                                value: 'library',
+                                label: librarySongs ? t('lyricFilter.tabLibraryCount', { count: librarySongs.length }) : t('lyricFilter.tabLibrary'),
+                            },
+                        ]}
+                    />
+                    <span className="text-[11px] tabular-nums text-[color:var(--st-t2)]">
+                        {tab === 'song'
+                            ? t('lyricFilter.filteredCount', { removed: preview.removedCount, total: preview.totalCount })
+                            : scan && t('lyricFilter.libraryChecked', { checked: scan.checked, total: scan.total })}
+                    </span>
+                </div>
+                {tab === 'song' && (
+                    <div className="flex items-center justify-between gap-3 px-3 py-2.5">
+                        <span className="min-w-0 truncate text-xs font-medium text-[color:var(--st-t1)]">
+                            {currentSongTitle || t('lyricFilter.previewFallback')}
+                        </span>
+                        <span className="shrink-0 text-[10px] text-[color:var(--st-t3)]">{t('lyricFilter.pickHint')}</span>
+                    </div>
+                )}
+                <div className="max-h-[220px] overflow-y-auto px-2 pb-2">
+                    {previewContent}
+                </div>
+            </section>
+
+            <section className="mt-4">
+                <LyricRuleList
+                    rules={draftRules}
+                    songLines={songLines}
+                    perRule={perRule}
+                    verdicts={verdicts}
+                    hasLibrary={hasLibrary}
+                    onChange={setDraftRules}
+                />
+            </section>
+
+            <section className="mt-4 rounded-xl bg-[var(--st-card)] px-3 py-2 shadow-[0_0_0_1px_var(--st-line)]">
+                <LyricStaffSection
+                    policy={draftStaffPolicy}
+                    minDwellSeconds={draftStaffMinDwell}
+                    absorbMode={draftStaffAbsorbMode}
+                    pattern={draftStaffPattern}
+                    onPolicyChange={setDraftStaffPolicy}
+                    onMinDwellChange={setDraftStaffMinDwell}
+                    onAbsorbModeChange={setDraftStaffAbsorbMode}
+                    onPatternChange={setDraftStaffPattern}
+                />
+            </section>
+        </div>
+    );
+
     const editorContent = (
         <>
             {/* Side by side; one above the other in a window too narrow for both. */}
-            <div className={`flex min-h-0 min-w-0 flex-1 flex-col ${presentation === 'inline' ? '' : 'md:flex-row'}`}>
-                <div className={`flex min-h-0 min-w-0 flex-1 flex-col border-b border-[var(--st-line)] bg-[var(--st-pv)] ${presentation === 'inline' ? 'min-h-[220px]' : 'md:border-b-0 md:border-r'}`}>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col md:flex-row">
+                <div className="flex min-h-0 min-w-0 flex-1 flex-col border-b border-[var(--st-line)] bg-[var(--st-pv)] md:border-b-0 md:border-r">
                     <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-6 pt-4 text-[13px]">
                         <Segmented
                             value={tab}
@@ -286,33 +375,9 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
                             <span className="shrink-0 text-xs text-[color:var(--st-t3)]">{t('lyricFilter.pickHint')}</span>
                         </div>
                     )}
-                    <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3">
-                        {tab === 'song' ? (
-                            <LyricFilterPreviewList
-                                isLoading={isLoadingPreview}
-                                rows={preview.rows}
-                                staff={preview.staff}
-                                staffPolicy={draftStaffPolicy}
-                                ruleLabel={ruleLabel}
-                                pickedIndex={picked?.index ?? null}
-                                onPickLine={handlePickLine}
-                            />
-                        ) : (
-                            <LibraryHitList scan={scan} songCount={librarySongs ? librarySongs.length : null} ruleName={ruleName} />
-                        )}
-                    </div>
-                    <LyricRuleSuggest
-                        anchorRef={pickedRef}
-                        open={picked !== null}
-                        suggestions={suggestions}
-                        stats={id => perRule.get(id)}
-                        hasLibrary={hasLibrary}
-                        onAdd={handleAddSuggestion}
-                        onClose={() => setPicked(null)}
-                    />
+                    <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-3">{previewContent}</div>
                 </div>
-
-                <div className={`st-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 ${presentation === 'inline' ? 'min-h-[260px]' : 'md:w-[500px] md:flex-none'}`}>
+                <div className="st-scroll min-h-0 flex-1 overflow-y-auto px-5 pb-6 md:w-[500px] md:flex-none">
                     <LyricRuleList
                         rules={draftRules}
                         songLines={songLines}
@@ -367,11 +432,7 @@ const LyricFilterSettingsModal: React.FC<LyricFilterSettingsModalProps> = ({
 
     return presentation === 'inline' ? (
         <div className="flex min-h-0 flex-1 flex-col overflow-hidden" data-testid="player-lyric-filter-panel">
-            <div className="shrink-0 border-b border-[var(--st-line)] px-4 py-3">
-                <div className="text-sm font-semibold text-[color:var(--st-t1)]">{t('lyricFilter.title')}</div>
-                <div className="mt-1 text-[11px] text-[color:var(--st-t3)]">{footerNote}</div>
-            </div>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{editorContent}</div>
+            {inlineEditorContent}
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-[var(--st-line)] px-3 py-3">
                 {footerActions}
             </div>
