@@ -11,7 +11,7 @@ type AppNavigationSidebarProps = {
 type NavigationItem = {
     id: 'player' | 'queue';
     label: string;
-    icon: typeof House;
+    icon: typeof Music2 | typeof ListMusic;
     onSelect: () => void;
 };
 
