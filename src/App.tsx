@@ -2909,6 +2909,7 @@ export default function App() {
                     onSeek={handleMonetLyricLineSeek}
                     theme={theme}
                     isDaylight={isDaylight}
+                    controls={playerPanelModel.panelProps}
                 />
             )}
 
