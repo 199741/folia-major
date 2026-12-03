@@ -217,7 +217,8 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {searching && results.length > 0 && <div className="mb-2 rounded-lg bg-white/[0.045] px-3 py-2 text-[11px] text-white/45">正在搜索「{submittedQuery || query}」，已保留当前结果</div>}
+                    {searching && results.length > 0 && <div className="mb-2 rounded-lg bg-white/[0.045] px-3 py-2 text-[11px] text-white/45">正在搜索「{submittedQuery || query}」，已保留上次成功结果</div>}
+                    {!searching && error && results.length > 0 && <div className="mb-2 flex items-center justify-between gap-2 rounded-lg border border-amber-300/10 bg-amber-300/[0.045] px-3 py-2"><span className="min-w-0 text-[11px] text-amber-100/65">本次搜索失败，仍显示上次成功结果</span><button type="button" onClick={() => run()} className="shrink-0 text-[11px] text-white/65 underline underline-offset-2 hover:text-white">重试</button></div>}
                     {results.length > 0 ? (
                         <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} storageKey="search-results" />
                     ) : (
