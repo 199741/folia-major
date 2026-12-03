@@ -35,7 +35,7 @@ export type PanelTab = 'cover' | 'controls' | 'queue' | 'account' | 'local' | 'n
     // Tabs registered by Folium mods (registries.playerPanelTabs).
     | `folium:${string}`;
 
-const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel }> = ({ model }) => {
+const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel; embedded?: boolean }> = ({ model, embedded = false }) => {
     countRender('FloatingPlayerPanel');
     const { t } = useTranslation();
     // This restored player has its own open state and tab selection; it never controls the left workspace.
@@ -44,11 +44,11 @@ const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel }> = ({ model 
     const { playback, queue, library, account } = model.panelProps;
     const floatingPlayback = {
         ...playback,
-        isOpen: isFloatingOpen,
-        onToggle: () => setIsFloatingOpen(open => !open),
+        isOpen: embedded || isFloatingOpen,
+        onToggle: embedded ? () => {} : () => setIsFloatingOpen(open => !open),
         onTabChange: setCurrentTab,
-        showOpenPanelCloseButton: true,
-        hideToggleButton: false,
+        showOpenPanelCloseButton: !embedded,
+        hideToggleButton: embedded,
         isPanelGuideHotspotActive: false,
     };
     const {
@@ -202,6 +202,7 @@ const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel }> = ({ model 
 
     return (
         <FloatingPanelShell
+            embedded={embedded}
             isOpen={isOpen}
             hasHandle={showOpenPanelCloseButton && !hideToggleButton}
             isCover={isCover}
