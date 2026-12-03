@@ -21,7 +21,7 @@ const FloatingControlsPanel: React.FC<FloatingControlsPanelProps> = ({ panel }) 
 
     return (
         <>
-            <div className="st-window fixed right-[calc(clamp(256px,22vw,340px)+16px)] top-4 z-[70] max-[900px]:right-4">
+            <div className="st-window fixed right-[calc(clamp(256px,22vw,340px)_+_16px)] top-4 z-[70] max-[900px]:right-4">
                 <button
                     ref={anchorRef}
                     type="button"
