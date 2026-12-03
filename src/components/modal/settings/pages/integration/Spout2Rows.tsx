@@ -20,23 +20,32 @@ const Spout2Rows: React.FC = () => {
 
     useEffect(() => {
         let active = true;
-        void window.electron?.getSpout2Status?.().then(next => {
-            if (!active) return;
-            setStatus(next);
-            setEnabled(next.enabled);
-        }).catch(error => {
-            if (active) setStatus({
-                enabled: false,
-                running: false,
-                senderName: 'VJ Lyric Animation',
-                width: 1920,
-                height: 1080,
-                fps: 60,
-                frames: 0,
-                error: error instanceof Error ? error.message : String(error),
-            });
-        });
-        return () => { active = false; };
+        const refresh = async () => {
+            try {
+                const next = await window.electron?.getSpout2Status?.();
+                if (!active || !next) return;
+                setStatus(next);
+                setEnabled(next.enabled);
+            } catch (error) {
+                if (!active) return;
+                setStatus(previous => ({
+                    enabled: false,
+                    running: false,
+                    senderName: 'VJ Lyric Animation',
+                    width: 1920,
+                    height: 1080,
+                    fps: 60,
+                    frames: previous?.frames ?? 0,
+                    error: error instanceof Error ? error.message : String(error),
+                }));
+            }
+        };
+        void refresh();
+        const timer = window.setInterval(() => { void refresh(); }, 1000);
+        return () => {
+            active = false;
+            window.clearInterval(timer);
+        };
     }, []);
 
     const toggle = async (nextEnabled: boolean) => {
