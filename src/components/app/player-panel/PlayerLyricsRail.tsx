@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
 import type { Line, Theme } from '../../../types';
 
 type PlayerLyricsRailProps = {
@@ -37,9 +36,9 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
 
     // Follow playback unless the listener has deliberately started browsing the lyrics.
     useEffect(() => {
-        if (isManualBrowsing) return;
+        if (activeView !== 'lyrics' || isManualBrowsing) return;
         scrollToActiveLine();
-    }, [currentLineIndex, lines, isManualBrowsing]);
+    }, [currentLineIndex, lines, isManualBrowsing, activeView]);
 
     const handleLyricSeek = (timeSeconds: number) => {
         setIsManualBrowsing(false);
