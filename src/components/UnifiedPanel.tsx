@@ -12,13 +12,11 @@ import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
 import SongHeader from './panelTab/shell/SongHeader';
 import TabDock from './panelTab/shell/TabDock';
-import type { SongLike } from './panelTab/shell/LikeButton';
 import type { OnlineLyricsState } from '../types';
 import type { AudioQualityPreference } from '../types/onlineMusic';
 import type { ThemeSourceModel } from '../hooks/themeControllerState';
 import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsPlaylist } from '../utils/queueReorder';
-import { canDislikeCurrentSong, resolveLikeAvailability } from '../utils/playerLikeAvailability';
 import { usePlayerPanelTabShortcut } from '../hooks/usePlayerPanelTabShortcut';
 import { countRender } from '../dev/renderCount';
 import { useAppViewStore } from '../stores/useAppViewStore';
@@ -158,8 +156,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         onSelectArtist,
         loopMode,
         onToggleLoop,
-        onLike,
-        isLiked,
         onGenerateAITheme,
         isGeneratingTheme,
         hasLyrics,
@@ -202,7 +198,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         isPanelGuideHotspotActive = false,
         hideToggleButton = false,
         isStageContext = false,
-        playbackControlsDisabled = false,
         onOpenSettings,
         onOpenCommandPalette,
         isCommandPaletteOpen = false,
@@ -230,17 +225,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         onToggleDaylight,
     } = account;
 
-    const isStage = isStageContext || Boolean(currentSong && (currentSong as any).isStage === true);
-    const isNavidrome = currentSong && (currentSong as any).isNavidrome === true;
-    const isLocal = currentSong && !isNavidrome && (((currentSong as any).isLocal === true) || Boolean((currentSong as any).localRef?.songId));
-    const playbackSourceRef = currentSong ? getPlaybackSourceRef(currentSong) : null;
-    const isOnline = playbackSourceRef?.kind === 'online';
-    const likeAvailability = resolveLikeAvailability(currentSong, playbackControlsDisabled, isStage);
-    const likeDisabledReason = likeAvailability.reason
-        ? t(likeAvailability.reason.key, likeAvailability.reason.params)
-        : undefined;
-    const likeDisabled = likeAvailability.disabled;
-
     const tabs: { id: PanelTab; label: string; icon: React.ComponentType<{ size?: number }> }[] = [
         { id: 'local', label: '本地', icon: Music2 },
         { id: 'search', label: '搜索', icon: Search },
@@ -260,7 +244,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     // Theme Helper
     // const isDaylight = theme.name === 'Daylight Default'; // Deprecated
     const isCover = false;
-    const like: SongLike = { isLiked, onLike, disabled: likeDisabled, disabledReason: likeDisabledReason };
     const handleNavigateHome = () => {
         onToggle();
         onNavigateHomeDirect();
@@ -289,7 +272,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     isBig={isCover}
                     currentSong={currentSong}
                     coverUrl={coverUrl}
-                    like={like}
+                    account={accountController}
                     onShowCover={onToggle}
                 >
                     <SongCredits
@@ -321,7 +304,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                         onCopySongInfoSuccess={onCopySongInfoSuccess}
                     />
                     <SongActions
-                        like={like}
                         onLocatePlayingSong={handleLocatePlayingSong}
                         onNavigateHome={handleNavigateHome}
                         onOpenSettings={onOpenSettings ? handleOpenSettings : undefined}
