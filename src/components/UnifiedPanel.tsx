@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Heart, ListMusic, Clock3, Music2 } from 'lucide-react';
+import { Search, Heart, ListMusic, Clock3, Music2, Settings } from 'lucide-react';
 import { locatePlayingSong } from './app/playing-song-locator/playingSongLocator';
 import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
@@ -251,12 +251,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         locatePlayingSong();
     };
 
-    // 关闭面板并导航回首页，同时打开设置页面
-    const handleOpenSettings = () => {
-        onToggle();
-        onOpenSettings?.();
-    };
-
     return (
         <PanelShell
             isOpen={isOpen}
@@ -304,35 +298,48 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                     <SongActions
                         onLocatePlayingSong={handleLocatePlayingSong}
                         onNavigateHome={handleNavigateHome}
-                        onOpenSettings={onOpenSettings ? handleOpenSettings : undefined}
                     />
                 </SongHeader>
             )}
             dock={<TabDock tabs={tabs} currentTab={currentTab} onTabChange={onTabChange} />}
             handle={null}
         >
-            <div className="h-[var(--pn-tab-room)] min-h-[260px] w-full">
-            <PanelLibraryTab
-                isOpen={isOpen}
-                page={currentTab}
-                currentSong={currentSong}
-                playQueue={playQueue}
-                onPlaySong={onPlaySong}
-                onRemoveQueueSong={onRemoveSong}
-                onMoveQueueSong={(from, to) => {
-                    if (to < 0 || to >= playQueue.length || from === to) return;
-                    const nextQueue = [...playQueue];
-                    const [movedSong] = nextQueue.splice(from, 1);
-                    if (!movedSong) return;
-                    nextQueue.splice(to, 0, movedSong);
-                    usePlaybackStore.getState().setPlayQueue(nextQueue);
-                }}
-                onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
-                onOpenLocalLibrary={() => {
-                    useSearchNavigationStore.getState().setHomeViewTab('local');
-                    handleNavigateHome();
-                }}
-            />
+            <div className="flex h-[var(--pn-tab-room)] min-h-[260px] w-full flex-col">
+                <div className="min-h-0 flex-1 overflow-hidden">
+                    <PanelLibraryTab
+                        isOpen={isOpen}
+                        page={currentTab}
+                        currentSong={currentSong}
+                        playQueue={playQueue}
+                        onPlaySong={onPlaySong}
+                        onRemoveQueueSong={onRemoveSong}
+                        onMoveQueueSong={(from, to) => {
+                            if (to < 0 || to >= playQueue.length || from === to) return;
+                            const nextQueue = [...playQueue];
+                            const [movedSong] = nextQueue.splice(from, 1);
+                            if (!movedSong) return;
+                            nextQueue.splice(to, 0, movedSong);
+                            usePlaybackStore.getState().setPlayQueue(nextQueue);
+                        }}
+                        onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
+                        onOpenLocalLibrary={() => {
+                            useSearchNavigationStore.getState().setHomeViewTab('local');
+                            handleNavigateHome();
+                        }}
+                    />
+                </div>
+                <div className="mt-3 shrink-0 border-t border-[var(--st-line)] pt-3">
+                    <button
+                        type="button"
+                        onClick={() => onOpenSettings?.()}
+                        data-testid="player-workspace-settings-button"
+                        aria-label={t('ui.options')}
+                        className="st-t-fast flex h-11 w-full items-center gap-3 rounded-xl border border-[var(--st-line)] bg-[var(--st-fill)] px-3 text-sm font-medium text-[color:var(--st-t2)] transition-colors hover:bg-[var(--st-fill2)] hover:text-[color:var(--st-t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
+                    >
+                        <Settings size={17} aria-hidden="true" />
+                        <span>{t('ui.options')}</span>
+                    </button>
+                </div>
             </div>
         </PanelShell>
     );
