@@ -40,7 +40,7 @@ const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel; embedded?: bo
     const { t } = useTranslation();
     // This restored player has its own open state and tab selection; it never controls the left workspace.
     const [isFloatingOpen, setIsFloatingOpen] = React.useState(false);
-    const [currentTab, setCurrentTab] = React.useState<PanelTab>('cover');
+    const [currentTab, setCurrentTab] = React.useState<PanelTab>(embedded ? 'controls' : 'cover');
     const { playback, queue, library, account } = model.panelProps;
     const floatingPlayback = {
         ...playback,
