@@ -722,7 +722,7 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                         : currentView === 'home'
                             ? 'max-w-[calc(100vw-120px)] md:max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),calc(100vw-120px))]'
                             : currentView === 'player'
-                            ? 'max-w-[min(calc(100vw-668px),930px)] max-[900px]:max-w-[calc(100vw-clamp(240px,21vw,334px))] px-4'
+                            ? 'max-w-[min(calc(100vw-680px),930px)] max-[900px]:max-w-[calc(100vw-clamp(256px,22vw,340px))] px-3 sm:px-4'
                             : 'max-w-[min(calc(32rem_+_var(--folium-player-bar-extra,0px)),100vw)] px-4'}`}
                 style={{ bottom: bottomBarBottomPx }}
                 onUpdate={invalidateLayout}
@@ -1032,7 +1032,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     );
 
     return (
-        <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-x-5 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+        <div className="grid w-full min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-4">
             {/* Desktop Layout - responsive grid positions apply from the sm breakpoint */}
             {/* Mobile Layout - base grid positions apply below the sm breakpoint */}
             {/* Row 1: Centered Title */}
