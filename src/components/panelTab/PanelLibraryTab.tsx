@@ -494,6 +494,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                 {header(`我喜欢 · ${likedSourceLabel}`, likedCount)}
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {likedSongs.length > 0 ? (
+                        <>
                         <TrackRows
                             songs={likedSongs}
                             currentSong={currentSong}
@@ -527,6 +528,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                             onEndReached={hasMoreLikedSongs && !isProviderLikedLoadingMore ? loadMoreLikedSongs : undefined}
                         />
                         {hasMoreLikedSongs && <div className="py-3 text-center text-[11px] text-white/35">{isProviderLikedLoadingMore ? '正在加载接下来的 50 首…' : `已显示 ${likedSongs.length} 首，继续向下滚动加载`}</div>}
+                        </>
                     ) : (
                         <div className="flex h-full flex-col items-center justify-center px-5 text-center">
                             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><Music2 size={23} /></div>
