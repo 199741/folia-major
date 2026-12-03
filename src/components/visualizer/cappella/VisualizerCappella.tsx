@@ -53,6 +53,7 @@ const VisualizerCappella: React.FC<VisualizerCappellaProps> = (props) => {
             : { width: window.innerWidth, height: window.innerHeight }
     ));
     const bubbleMetricsCacheRef = useRef(new Map<string, PreparedBubbleMetrics>());
+    const stageContentRef = useRef<HTMLDivElement>(null);
     const [visibleLineIndex, setVisibleLineIndex] = useState(() => getVisibleLineIndexAtTime(lines, currentTime.get()));
     const visibleLineIndexRef = useRef(visibleLineIndex);
     const titleText = songTitle?.trim() || t('ui.noTrack');
@@ -121,15 +122,27 @@ const VisualizerCappella: React.FC<VisualizerCappellaProps> = (props) => {
     });
 
     useEffect(() => {
-        const handleResize = () => {
-            setViewportSize({
-                width: window.innerWidth,
-                height: window.innerHeight,
-            });
+        const element = stageContentRef.current;
+        if (!element) return undefined;
+
+        // Cappella is laid out inside the central player stage, not the whole browser window.
+        // Measuring the window overestimates the available lyric height when side rails and the
+        // bottom player bar reserve space, so the final upcoming bubble gets clipped by the shell.
+        const updateSize = () => {
+            const bounds = element.getBoundingClientRect();
+            const width = Math.round(bounds.width);
+            const height = Math.round(bounds.height);
+            setViewportSize(previous => (
+                previous.width === width && previous.height === height
+                    ? previous
+                    : { width, height }
+            ));
         };
 
-        window.addEventListener('resize', handleResize);
-        return () => window.removeEventListener('resize', handleResize);
+        updateSize();
+        const observer = new ResizeObserver(updateSize);
+        observer.observe(element);
+        return () => observer.disconnect();
     }, []);
 
     useEffect(() => {
@@ -170,7 +183,7 @@ const VisualizerCappella: React.FC<VisualizerCappellaProps> = (props) => {
             sharedProps={props}
         >
             {showText && (
-                <div className="relative z-10 flex h-full w-full items-start justify-center overflow-visible px-4 pb-36 pt-12 sm:px-8 sm:pb-40 sm:pt-16 lg:px-14 lg:pt-20">
+                <div ref={stageContentRef} className="relative z-10 flex h-full w-full items-start justify-center overflow-visible px-4 pb-36 pt-12 sm:px-8 sm:pb-40 sm:pt-16 lg:px-14 lg:pt-20">
                     <div className="relative flex w-full max-w-4xl flex-col justify-start gap-3 overflow-visible">
                         <AnimatePresence initial={false} mode="popLayout">
                             {visibleMessages.map((message) => (
