@@ -1126,7 +1126,7 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 <div className={PROGRESS_ROW_CLASS}>{progressBar}</div>
             )}
             {showPlaybackSpeed && (
-                <div className="col-span-3 flex items-center justify-end gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-2 py-1 text-xs" data-testid="playback-speed-control">
+                <div className="col-span-3 flex items-center justify-end gap-2 rounded-lg border border-white/[0.08] bg-white/[0.025] px-2 py-1 text-xs" data-testid="playback-speed-control" onPointerDown={event => event.stopPropagation()} onClick={event => event.stopPropagation()}>
                     <span className="mr-1 select-none text-white/55" style={{ color: isDaylight ? 'rgba(24,24,27,0.58)' : 'rgba(255,255,255,0.55)' }}>速度</span>
                     <button
                         type="button"
