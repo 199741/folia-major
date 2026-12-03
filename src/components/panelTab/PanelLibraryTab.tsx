@@ -8,6 +8,7 @@ import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAda
 import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
 import { useFoliaPlaylistsStore, useFavoriteFoliaPlaylist, useFoliaPlaylistContent } from '../../stores/useFoliaPlaylistsStore';
+import { setFoliaSongFavorite } from '../../services/foliaPlaylist/foliaPlaylistService';
 import { useOnlineProviderAccountStore } from '../../stores/useOnlineProviderAccountStore';
 import { usePlaybackStore } from '../../stores/usePlaybackStore';
 import { useSearchNavigationStore } from '../../stores/useSearchNavigationStore';
@@ -379,7 +380,17 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                 {header(`我喜欢 · ${likedSourceLabel}`, likedCount)}
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
                     {likedSongs.length > 0 ? (
-                        <TrackRows songs={likedSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`} />
+                        <TrackRows
+                            songs={likedSongs}
+                            currentSong={currentSong}
+                            onPlay={onPlaySong}
+                            onAdd={queueAdd}
+                            onRemove={!hasProviderAccount && favorite?.id ? index => {
+                                const song = likedSongs[index];
+                                if (song) void setFoliaSongFavorite(song, false).catch(error => console.error('[PlayerPanel] Failed to remove Folia favorite:', error));
+                            } : undefined}
+                            storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`}
+                        />
                     ) : (
                         <div className="flex h-full flex-col items-center justify-center px-5 text-center">
                             <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/40"><Music2 size={23} /></div>
