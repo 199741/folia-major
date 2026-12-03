@@ -38,6 +38,8 @@ const TrackTitleNavigatorProbe: React.FC = () => {
                 loopMode="all"
                 currentView="player"
                 audioSrc="probe://audio"
+                playbackRate={1}
+                onPlaybackRateChange={() => {}}
                 canTogglePlay
                 lyrics={null}
                 onSeek={() => {}}
