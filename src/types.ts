@@ -1205,7 +1205,10 @@ export interface LatentBackgroundTuning {
 
 export interface SoraBackgroundTuning {
   /** Skips the WebGL starfield and shows a static solid black (night) / white (daylight) frame. */
-  blank: booexport interface TiciTuning {
+  blank: boolean;
+}
+
+export interface TiciTuning {
   /** Number of lyric rows visible around the centered active line. */
   rowCount: number;
   /** Active lyric font size in CSS pixels. */
@@ -1225,9 +1228,6 @@ export const DEFAULT_TICI_TUNING: TiciTuning = {
   inactiveScale: 75,
   scrollDuration: 0.48,
 };
-
-lean;
-}
 
 export interface MonetTuning {
   /** 分辨率与抗锯齿（#929）：默认跟随「动画与性能」里的全局挡位（utils/lyricRenderQuality.ts）。 */
