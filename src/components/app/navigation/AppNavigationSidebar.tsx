@@ -90,7 +90,7 @@ export default function AppNavigationSidebar({
                 >
                     <span className="relative inline-flex">
                         <Settings size={19} strokeWidth={1.8} aria-hidden="true" />
-                        {showUpdateIndicator && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-violet-400 ring-2 ring-[var(--sidebar-surface,transparent)]" />}
+                        {showUpdateIndicator && <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-violet-400" />}
                     </span>
                     <span>设置</span>
                 </button>
