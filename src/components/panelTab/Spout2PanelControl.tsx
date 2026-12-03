@@ -177,7 +177,7 @@ const Spout2PanelControl: React.FC = () => {
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 5, scale: 0.98 }}
                         transition={{ duration: 0.16, ease: 'easeOut' }}
-                        className="absolute bottom-full left-0 z-[90] mb-2 w-[min(340px,calc(100vw-32px))] rounded-xl border border-white/[0.12] bg-[#202226] p-3 shadow-[0_12px_36px_rgba(0,0,0,0.5)]"
+                        className="fixed bottom-[88px] left-3 z-[9999] max-h-[min(72vh,620px)] w-[min(340px,calc(100vw-24px))] overflow-y-auto overscroll-contain rounded-xl border border-white/[0.12] bg-[#202226] p-3 shadow-[0_12px_36px_rgba(0,0,0,0.58)]"
                     >
                         <div className="mb-3 flex items-center justify-between">
                             <span className="text-xs font-semibold text-white">输出设置</span>
