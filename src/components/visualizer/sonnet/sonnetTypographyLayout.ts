@@ -373,17 +373,41 @@ export const resolveSonnetTypographyLayout = ({
         if (shotKind !== 'quiet-tableau' && shotKind !== 'poster-blocks') {
             const allHeroes = boxes.filter(b => b.isHero);
             allHeroes.forEach((hBox, idx) => {
+                const proposedFontScale = Math.max(2.8, Math.min(hBox.fontScale * 3.5, 5.5));
+                const rotation = -0.15 + (idx % 2 === 0 ? 0 : 0.05);
+                const scaleRatio = proposedFontScale / Math.max(hBox.fontScale, 0.001);
+                const rawWidth = hBox.measuredWidth * scaleRatio;
+                const rawHeight = hBox.measuredHeight * scaleRatio;
+                const rotatedWidth = Math.abs(Math.cos(rotation)) * rawWidth + Math.abs(Math.sin(rotation)) * rawHeight;
+                const rotatedHeight = Math.abs(Math.sin(rotation)) * rawWidth + Math.abs(Math.cos(rotation)) * rawHeight;
+                // Decorative echoes used to multiply hero typography without fitting the result
+                // back to the actual 16:9 stage. Keep their poster-like scale, but reserve a safe
+                // inset so changing the stage ratio cannot push lyric glyphs beyond its edges.
+                const fitScale = Math.min(
+                    1,
+                    (width * 0.76) / Math.max(rotatedWidth, 1),
+                    (height * 0.76) / Math.max(rotatedHeight, 1),
+                );
+                const fontScale = proposedFontScale * fitScale;
+                const measuredWidth = rawWidth * fitScale;
+                const measuredHeight = rawHeight * fitScale;
+                const fittedRotatedWidth = rotatedWidth * fitScale;
+                const fittedRotatedHeight = rotatedHeight * fitScale;
+                const marginX = fittedRotatedWidth / 2 + width * 0.06;
+                const marginY = fittedRotatedHeight / 2 + height * 0.06;
                 decorations.push({
                     ...hBox,
                     isHero: false,
                     role: 'decoration' as any,
-                    fontScale: Math.max(2.8, Math.min(hBox.fontScale * 3.5, 5.5)),
+                    fontScale,
+                    measuredWidth,
+                    measuredHeight,
                     vertical: false,
-                    x: hBox.x - width * (0.1 - idx * 0.03),
-                    y: hBox.y - height * (0.05 - idx * 0.02),
-                    rotation: -0.15 + (idx % 2 === 0 ? 0 : 0.05),
-                    enterX: -width * 0.05,
-                    enterY: -height * 0.05,
+                    x: clamp(hBox.x - width * (0.1 - idx * 0.03), marginX, width - marginX),
+                    y: clamp(hBox.y - height * (0.05 - idx * 0.02), marginY, height - marginY),
+                    rotation,
+                    enterX: -width * 0.02,
+                    enterY: -height * 0.02,
                 });
             });
             if (boxes.length > 1 && allHeroes.length > 0) {
