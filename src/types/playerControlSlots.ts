@@ -40,9 +40,9 @@ export const PLAYER_CONTROL_SLOT_ACTION_IDS: readonly PlayerControlSlotActionId[
     'lyric-style',
 ];
 
-/** 默认保持改动前的样子：循环模式 + 歌词时间轴。 */
-export const DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY: PlayerControlSlotActionId = 'loop';
-export const DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY: PlayerControlSlotActionId = 'lyrics-timeline';
+/** 默认把歌曲收藏放在底部播放控制栏，循环模式保留在第二个槽位。 */
+export const DEFAULT_PLAYER_CONTROL_SLOT_PRIMARY: PlayerControlSlotActionId = 'like';
+export const DEFAULT_PLAYER_CONTROL_SLOT_SECONDARY: PlayerControlSlotActionId = 'loop';
 
 /** 浮岛最多放几个（不算最右那个固定的命令面板按钮）。 */
 export const CAPSULE_ISLAND_MAX = 8;
@@ -50,7 +50,7 @@ export const CAPSULE_ISLAND_MAX = 8;
 /** 浮岛默认放的：改成用户自己摆之前，命令注册表里声明上浮岛的那七条，按原来的顺序。 */
 export const DEFAULT_CAPSULE_ISLAND: readonly PlayerControlSlotActionId[] = [
     'volume',
-    'like',
+    'lyrics-timeline',
     'add-to-playlist',
     'shuffle',
     'subtitles',
