@@ -1,9 +1,9 @@
 'use strict';
 
 // electron/spoutSenderController.cjs
-// Streams the player visualizer rectangle from Electron's compositor to the isolated Spout2
-// helper. Frames are cropped in physical pixels, resized to a stable 1920x1080 output and
-// converted from Electron's BGRA bitmap to the helper's tightly-packed RGBA stdin protocol.
+// Streams a dedicated visualizer window from Electron's compositor to the isolated Spout2
+// helper. Frames are cropped from the fixed render surface, resized to 1920x1080 and converted
+// from Electron's BGRA bitmap to the helper's tightly-packed RGBA stdin protocol.
 
 const OUTPUT_WIDTH = 1920;
 const OUTPUT_HEIGHT = 1080;
