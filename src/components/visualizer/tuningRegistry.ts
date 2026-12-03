@@ -12,6 +12,7 @@ import type {
     SonnetTuning,
     TemperaTuning,
     TiltTuning,
+    TiciTuning,
     VisualizerMode,
 } from '../../types';
 import type { VisualizerSharedProps } from './definition';
@@ -36,6 +37,7 @@ export interface VisualizerTuningMap {
     sonnet: SonnetTuning;
     tempera: TemperaTuning;
     lumiere: LumiereTuning;
+    tici: TiciTuning;
 }
 
 export type VisualizerTuningBundle = Partial<VisualizerTuningMap>;
