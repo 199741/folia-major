@@ -175,6 +175,9 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
 
 const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult, queue: SongResult[]) => void }> = ({ localSongs, onPlay }) => {
     const { t } = useTranslation();
+    const searchHistory = useSearchNavigationStore(state => state.searchHistory);
+    const forgetSearchHistoryQuery = useSearchNavigationStore(state => state.forgetSearchHistoryQuery);
+    const clearSearchHistory = useSearchNavigationStore(state => state.clearSearchHistory);
     const query = useSearchNavigationStore(state => state.searchQuery);
     const submittedQuery = useSearchNavigationStore(state => state.submittedQuery);
     const results = useSearchNavigationStore(state => state.searchResults ?? EMPTY_SEARCH_RESULTS);
@@ -191,6 +194,12 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
     const { sources, activeProviderId } = useSearchSources(localSongs.length > 0);
     const sourceLabel = useSearchSourceLabel();
     const selectedSource = sources.includes(source) ? source : (sources[0] ?? activeProviderId);
+    const runHistoryQuery = (historyQuery: string) => {
+        setQuery(historyQuery);
+        const request = submit({ query: historyQuery, sourceTab: selectedSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
+        useSearchNavigationStore.setState({ isSearchOpen: false });
+        void request;
+    };
     const run = (nextSource: SearchSource = selectedSource) => {
         if (!query.trim() || !nextSource) return;
         const request = submit({ query, sourceTab: nextSource, kind: 'song', returnView: 'player', deps: { localSongs, t: key => String(t(key)) } });
@@ -214,6 +223,22 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
                     {sources.map(item => <option key={item} value={item}>{sourceLabel(item)}</option>)}
                 </select>
             </form>
+            {searchHistory.length > 0 && (
+                <section className="shrink-0 space-y-2">
+                    <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-[11px] font-medium text-white/45"><History size={13} /> 最近搜索</span>
+                        <button type="button" onClick={() => { if (window.confirm('确定清空全部搜索历史吗？')) clearSearchHistory(); }} className="text-[10px] text-white/30 transition-colors hover:text-white/70">清空</button>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                        {searchHistory.slice(0, 8).map(item => (
+                            <span key={item} className="inline-flex max-w-full items-center gap-1 rounded-lg border border-white/[0.07] bg-white/[0.035] pl-2.5 pr-1 py-1">
+                                <button type="button" onClick={() => runHistoryQuery(item)} title={`搜索：${item}`} className="max-w-[180px] truncate text-[11px] text-white/60 transition-colors hover:text-white">{item}</button>
+                                <button type="button" aria-label={`删除搜索历史：${item}`} title="删除这条历史" onClick={() => forgetSearchHistoryQuery(item)} className="grid h-5 w-5 shrink-0 place-items-center rounded text-white/25 transition-colors hover:bg-white/10 hover:text-white"><span className="text-sm leading-none">×</span></button>
+                            </span>
+                        ))}
+                    </div>
+                </section>
+            )}
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
