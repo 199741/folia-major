@@ -31,4 +31,7 @@ export default defineVisualizerTuning<TiciTuning>({
         read: normalize,
         merge: (held, patch) => normalize({ ...held, ...patch }),
     },
+    // The renderer consumes a named prop; without this adapter the saved tuning
+    // reaches the settings panel but never reaches VisualizerTici.
+    apply: (props, tuning) => ({ ...props, ticiTuning: tuning }),
 });
