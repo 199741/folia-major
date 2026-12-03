@@ -2910,6 +2910,7 @@ export default function App() {
                     onSeek={handleMonetLyricLineSeek}
                     theme={theme}
                     isDaylight={isDaylight}
+                    controls={<FloatingPlayerPanel model={playerPanelModel} embedded />}
                 />
             )}
 
@@ -2955,7 +2956,6 @@ export default function App() {
             {currentView === 'player' && !(isLyricMatchOpen && isLocalPlaybackSong(currentSong)) && (
                 <>
                     <PlayerPanel model={playerPanelModel} />
-                    <FloatingPlayerPanel model={playerPanelModel} />
                 </>
             )}
 
