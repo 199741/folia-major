@@ -2883,7 +2883,7 @@ export default function App() {
             {/* The visualizer is away while the wall covers it. When it is taken down and put
                 back, and when it comes up in a fade of this layer, is wallLayer.ts's. */}
             <div
-                className={`${currentView === 'player' ? 'absolute top-[clamp(88px,9.6vh,104px)] bottom-[clamp(148px,16vh,210px)] left-[clamp(240px,21vw,334px)] right-[clamp(240px,21vw,334px)] max-[900px]:right-0 z-0 [container-type:size] flex items-center justify-center overflow-hidden' : 'absolute inset-y-0 left-[92px] right-0 z-0'}${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
+                className={`${currentView === 'player' ? 'absolute top-[clamp(88px,9.6vh,104px)] bottom-[clamp(148px,16vh,210px)] left-[clamp(256px,22vw,340px)] right-[clamp(256px,22vw,340px)] max-[900px]:right-0 z-0 [container-type:size] flex items-center justify-center overflow-hidden' : 'absolute inset-y-0 left-[92px] right-0 z-0'}${(shouldHidePlayerCursor || idleCursorHidden) ? ' cursor-auto-hidden' : ''}${visualizerAroundWall.fadesIn ? ' visualizer-comes-up' : ''}`}
                 data-testid="player-visual-surface"
                 data-library-backdrop-blur={blursVisualizerBackdrop || undefined}
                 style={visualizerBackdropStyle(blursVisualizerBackdrop)}
