@@ -112,9 +112,6 @@ export const isStartupLatticeDeferred = (_options: {
     playbackEntryView: PlaybackEntryView;
 }): boolean => false;
 
-// The last session is restored asynchronously (IndexedDB), so the queue is still empty when the
-// startup view is chosen; a deferred Lattice launch waits at most this long for it.
-
 // Folia Major opens directly into its custom player workspace on every launch.
 // The original Folia home remains available through the command palette.
 const getStartupView = (): ViewState => 'player';
