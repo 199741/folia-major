@@ -2,8 +2,9 @@ import React, { useRef } from 'react';
 import { Disc } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { SongResult } from '../../../types';
+import type { LibraryAccountController } from '../../../library/core/account/account.contract';
+import PlayerPanelAccountSwitcher from '../../login/PlayerPanelAccountSwitcher';
 import { getSizedCoverUrl } from '../../../utils/coverUrl';
-import { LikeButton, type SongLike } from './LikeButton';
 import { useMeasuredSize } from './useMeasuredSize';
 import { getPlaybackSourceRef } from '../../../utils/appPlaybackGuards';
 import { omni } from '../../../services/onlineMusic/omni';
@@ -13,7 +14,7 @@ import { usePlaybackStore } from '../../../stores/usePlaybackStore';
 // src/components/panelTab/shell/SongHeader.tsx
 // The playing song at the top of the panel. On the cover tab it is the large cover with what the
 // caller puts under it (title, artists, album, the row of actions). On every other tab it folds to
-// one line: a small cover, title, artist and the heart; a press on that line goes to the cover tab.
+// one line: a small cover, title and artist; the account switcher stays at the upper-right corner.
 // Both forms are in the document at once, so the cover can grow and shrink between them.
 
 /** The height of the folded line, and the side of its cover. */
@@ -30,14 +31,14 @@ type SongHeaderProps = {
     isBig: boolean;
     currentSong: SongResult | null;
     coverUrl: string | null;
-    like: SongLike;
+    account: LibraryAccountController;
     /** Goes to the cover tab. */
     onShowCover: () => void;
     /** What stands under the large cover. */
     children: React.ReactNode;
 };
 
-const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, like, onShowCover, children }) => {
+const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, account, onShowCover, children }) => {
     const { t } = useTranslation();
     const underRef = useRef<HTMLDivElement>(null);
     const under = useMeasuredSize(underRef);
@@ -91,10 +92,7 @@ const SongHeader: React.FC<SongHeaderProps> = ({ isBig, currentSong, coverUrl, l
                     <span className={`shrink-0 rounded-full px-2 py-1 text-[10px] ${isConnected ? 'bg-emerald-500/15 text-emerald-300' : 'bg-white/[0.06] text-[color:var(--st-t3)]'}`}>{isConnected ? '已连接' : sourceLabel}</span>
                 </div>
             )}
-            <LikeButton
-                like={like}
-                className={`st-t-move absolute right-0 top-2 transition-[opacity,translate,visibility] ${isBig ? 'invisible -translate-y-1 opacity-0' : ''}`}
-            />
+            <PlayerPanelAccountSwitcher account={account} />
 
             <div
                 ref={underRef}
