@@ -30,6 +30,8 @@ import type { ObsNowPlayingCardConfig } from '../utils/obsNowPlayingCard';
 
 export interface ObsBrowserSourceStatus {
     enabled: boolean;
+    /** Internal Spout2 renderer may use the same isolated visualizer page without enabling OBS output. */
+    spoutEnabled?: boolean;
     port: number;
     token: string | null;
     url: string | null;
