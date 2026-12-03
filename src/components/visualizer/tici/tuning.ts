@@ -11,6 +11,11 @@ const normalize = (value: Partial<TiciTuning> | undefined): TiciTuning => ({
     lineSpacing: Math.min(180, Math.max(32, Number.isFinite(value?.lineSpacing) ? value!.lineSpacing! : DEFAULT_TICI_TUNING.lineSpacing)),
     inactiveScale: Math.min(100, Math.max(40, Number.isFinite(value?.inactiveScale) ? value!.inactiveScale! : DEFAULT_TICI_TUNING.inactiveScale)),
     scrollDuration: Math.min(1.2, Math.max(0.12, Number.isFinite(value?.scrollDuration) ? value!.scrollDuration! : DEFAULT_TICI_TUNING.scrollDuration)),
+    highlightMode: value?.highlightMode === 'all' ? 'all' : 'current',
+    colorMode: value?.colorMode === 'uniform' ? 'uniform' : 'split',
+    sungColor: typeof value?.sungColor === 'string' ? value.sungColor : DEFAULT_TICI_TUNING.sungColor,
+    unsungColor: typeof value?.unsungColor === 'string' ? value.unsungColor : DEFAULT_TICI_TUNING.unsungColor,
+    overallColor: typeof value?.overallColor === 'string' ? value.overallColor : DEFAULT_TICI_TUNING.overallColor,
 });
 
 export default defineVisualizerTuning<TiciTuning>({
