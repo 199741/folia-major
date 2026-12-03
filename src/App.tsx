@@ -984,6 +984,7 @@ export default function App() {
         handleSetLyricLineRules,
         handleSetLyricStaffPolicy,
         handleSetLyricStaffMinDwellSeconds,
+        handleSetLyricStaffAbsorbMode,
         handleSetLyricStaffPattern,
         loadCurrentSongLyricPreview,
         setLyricsStable,
