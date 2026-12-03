@@ -282,7 +282,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const [providerLikedNextOffset, setProviderLikedNextOffset] = useState(0);
     const [isProviderLikedLoading, setIsProviderLikedLoading] = useState(false);
     const [isProviderLikedLoadingMore, setIsProviderLikedLoadingMore] = useState(false);
-    const [localLikedVisibleCount, setLocalLikedVisibleCount] = useState(50);
+    const [likedVisibleCount, setLikedVisibleCount] = useState(50);
     const providerLikedLoadLock = useRef(false);
     const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
     const [isProviderPlaylistLoading, setIsProviderPlaylistLoading] = useState(false);
@@ -338,6 +338,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         return artists ? `${artists} · ${timeLabel}` : timeLabel;
     }, [historyRecords]);
     useEffect(() => watchRecentPlays(() => setHistoryVersion(version => version + 1)), []);
+    useEffect(() => { if (page === 'liked') setLikedVisibleCount(50); }, [page]);
     useEffect(() => {
         if (!isOpen || (page !== 'local' && page !== 'search')) return;
         let alive = true;
@@ -463,6 +464,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             const byId = new Map(merged.map(song => { const source = getPlaybackSourceRef(song); return [source.kind === 'online' ? String(source.mediaId) : String(song.id), song] as const; }));
             const ordered = ids.flatMap(id => { const song = byId.get(String(id)); return song ? [song] : []; });
             setProviderLikedSongs(ordered); setProviderLikedNextOffset(start + pageIds.length);
+            setLikedVisibleCount(count => Math.min(ids.length, count + 50));
             if (start + pageIds.length >= ids.length) providerLikedSongsCache.set(activeProvider, { signature, songs: ordered });
         } catch (error) {
             console.warn('[PlayerPanel] Failed to load next provider liked-song page:', { providerId: activeProvider, offset: start, error });
@@ -476,14 +478,17 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     if (page === 'liked') {
         const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated');
         const allLocalLikedSongs = favoriteContent.playlist?.entries.map(entry => entry.song) ?? [];
-        const likedSongs = hasProviderAccount ? providerLikedSongs : allLocalLikedSongs.slice(0, localLikedVisibleCount);
+        const likedSongs = hasProviderAccount ? providerLikedSongs.slice(0, likedVisibleCount) : allLocalLikedSongs.slice(0, likedVisibleCount);
         const likedCount = hasProviderAccount ? (providerAccount?.likedSongIds.length ?? 0) : (favorite?.entryCount ?? likedSongs.length);
         const likedSourceLabel = hasProviderAccount
             ? (activeProvider === 'netease' ? '网易云音乐' : activeProvider === 'qq' ? 'QQ 音乐' : activeProvider)
             : 'Folia 收藏';
         const isLikedLoading = hasProviderAccount ? isProviderLikedLoading : !favoriteContent.isLoaded;
-        const hasMoreLikedSongs = hasProviderAccount ? providerLikedNextOffset < (providerAccount?.likedSongIds.length ?? 0) : localLikedVisibleCount < allLocalLikedSongs.length;
-        const loadMoreLikedSongs = () => { if (hasProviderAccount) void loadMoreProviderLikedSongs(); else setLocalLikedVisibleCount(count => Math.min(allLocalLikedSongs.length, count + 50)); };
+        const hasMoreLikedSongs = hasProviderAccount ? likedVisibleCount < (providerAccount?.likedSongIds.length ?? 0) : likedVisibleCount < allLocalLikedSongs.length;
+        const loadMoreLikedSongs = () => {
+            if (hasProviderAccount && providerLikedSongs.length <= likedVisibleCount) void loadMoreProviderLikedSongs();
+            else setLikedVisibleCount(count => Math.min(likedCount, count + 50));
+        };
         return (
             <div className="flex h-full min-h-0 flex-col">
                 {header(`我喜欢 · ${likedSourceLabel}`, likedCount)}
