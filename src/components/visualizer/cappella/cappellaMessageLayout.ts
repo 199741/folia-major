@@ -90,8 +90,10 @@ export const getVisibleMessages = (
         return message.lineIndex <= visibleLineIndex;
     });
 
-    // 计算气泡展示区域的可用高度：总高度减去底部播放控制条区域 (~160px) 和顶部状态栏/间距 (~80px)
-    const usableHeight = Math.max(200, viewportHeight - 240);
+    // The central stage is already placed above the bottom player bar. Only reserve the
+    // Cappella content padding (48px top + 48px bottom at desktop) and a 24px clipping safety gap.
+    // Keep a smaller floor on short windows instead of forcing 200px and overflowing the stage.
+    const usableHeight = Math.max(120, viewportHeight - 120);
     let accumulatedHeight = 0;
     const result: CappellaMessage[] = [];
 
