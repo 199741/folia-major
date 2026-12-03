@@ -23,6 +23,7 @@ import {
     type TemperaTuning,
     type Theme,
     type TiltTuning,
+    type TiciTuning,
     type VisualizerMode,
 } from '../../types';
 import type { VisualizerTuningSettings } from './tuningDefinition';
