@@ -111,8 +111,9 @@ export const getVisibleMessages = (
             maxTextWidth
         );
 
-        if (accumulatedHeight + estHeight > usableHeight && result.length >= 2) {
-            // 保留至少 2 条消息做为上下文，其余超出高度的不再包括
+        if (accumulatedHeight + estHeight > usableHeight) {
+            // Never force a second context bubble into the stage when it would clip the
+            // newest (active) bubble at the bottom edge.
             break;
         }
 
