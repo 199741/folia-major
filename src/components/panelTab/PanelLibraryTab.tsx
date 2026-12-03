@@ -64,7 +64,7 @@ type TrackRowsProps = {
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
-const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, onDragStart, onDragOver, onDrop, onDragEnd, draggingIndex, secondaryText }: {
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, onDragStart, onDragOver, onDrop, onDragEnd, draggingIndex, dropIndex, secondaryText }: {
     index: number;
     style: React.CSSProperties;
     secondaryText?: (song: SongResult, index: number) => string;
@@ -74,6 +74,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     onDrop?: (index: number) => void;
     onDragEnd?: () => void;
     draggingIndex?: number | null;
+    dropIndex?: number | null;
 } & TrackRowProps) => {
     const song = songs[index];
     if (!song) return null;
@@ -116,7 +117,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
         setDropIndex(null);
     };
     const rowProps = useMemo(() => ({
-        songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex,
+        songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex, dropIndex,
         onDragStart: (index: number) => { setDraggingIndex(index); setDropIndex(index); },
         onDragOver: (index: number) => setDropIndex(index),
         onDrop: (index: number) => finishDrag(dropIndex ?? index),
