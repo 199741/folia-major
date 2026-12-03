@@ -238,6 +238,7 @@ export default function App() {
         isFmMode,
         setReplayGainMode,
         lyricTimelineOffsetMs, setLyricTimelineOffsetMs,
+        playbackRate,
     } = usePlaybackStore(useShallow(state => ({
         currentSong: state.currentSong, setCurrentSong: state.setCurrentSong,
         audioSrc: state.audioSrc, setAudioSrc: state.setAudioSrc,
@@ -251,6 +252,7 @@ export default function App() {
         isFmMode: state.isFmMode,
         replayGainMode: state.replayGainMode, setReplayGainMode: state.setReplayGainMode,
         lyricTimelineOffsetMs: state.lyricTimelineOffsetMs, setLyricTimelineOffsetMs: state.setLyricTimelineOffsetMs,
+        playbackRate: state.playbackRate,
     })));
     const {
         isPanelOpen, setIsPanelOpen,
@@ -2457,6 +2459,13 @@ export default function App() {
     // On the HiFi route mpv plays the song: no deck gets a source (resolveDeckSrc would hand the
     // active one a warmed source), and every handler below does nothing, so a deck that still
     // fires an event (its pause on the way out) never drives the HiFi song.
+    useEffect(() => {
+        // Both automix decks receive the same rate, including the outgoing deck during a crossfade.
+        document.querySelectorAll<HTMLAudioElement>('audio[data-playback-deck]').forEach(element => {
+            element.playbackRate = playbackRate;
+        });
+    }, [playbackRate]);
+
     const renderAudioDeck = (deck: AutomixDeckId, register: (element: HTMLAudioElement | null) => void) => (
         <audio
             key={deck}
@@ -2492,6 +2501,7 @@ export default function App() {
                 }
             }}
             onPlay={(e) => {
+                e.currentTarget.playbackRate = usePlaybackStore.getState().playbackRate;
                 if (isHifiRoute()) return;
                 if (!automix.isActiveDeck(e.currentTarget)) return;
                 shouldAutoPlay.current = false;
