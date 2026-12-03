@@ -64,7 +64,7 @@ type TrackRowsProps = {
 
 type TrackRowProps = Omit<TrackRowsProps, 'storageKey'>;
 
-const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, onDragStart, onDragOver, onDrop, draggingIndex, secondaryText }: {
+const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, onMove, onDragStart, onDragOver, onDrop, onDragEnd, draggingIndex, secondaryText }: {
     index: number;
     style: React.CSSProperties;
     secondaryText?: (song: SongResult, index: number) => string;
@@ -72,6 +72,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     onDragStart?: (index: number) => void;
     onDragOver?: (index: number) => void;
     onDrop?: (index: number) => void;
+    onDragEnd?: () => void;
     draggingIndex?: number | null;
 } & TrackRowProps) => {
     const song = songs[index];
@@ -82,7 +83,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     return (
         <div data-track-index={index} style={{ ...style, paddingBottom: 6 }} onDragOver={event => { if (draggingIndex !== null && draggingIndex !== undefined) { event.preventDefault(); onDragOver?.(index); } }} onDrop={event => { event.preventDefault(); onDrop?.(index); }}>
             <div className={`group flex h-[58px] min-w-0 items-center gap-2 rounded-xl px-2 transition-colors ${draggingIndex === index ? 'bg-sky-500/10 ring-1 ring-sky-400/30 opacity-70' : dropIndex === index ? 'bg-sky-400/10 ring-1 ring-sky-300/30' : active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
-                {onMove && <button type="button" draggable onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); onDragStart?.(index); }} onDragEnd={() => { setDraggingIndex(null); setDropIndex(null); }} onTouchStart={() => onDragStart?.(index)} aria-label="拖动排序" title="拖动排序" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-white/25 hover:bg-white/10 hover:text-white active:cursor-grabbing"><GripVertical size={16} /></button>}
+                {onMove && <button type="button" draggable onDragStart={event => { event.dataTransfer.effectAllowed = 'move'; event.dataTransfer.setData('text/plain', String(index)); onDragStart?.(index); }} onDragEnd={() => onDragEnd?.()} onTouchStart={() => onDragStart?.(index)} aria-label="拖动排序" title="拖动排序" className="grid h-8 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-white/25 hover:bg-white/10 hover:text-white active:cursor-grabbing"><GripVertical size={16} /></button>}
                 <button type="button" onClick={() => onPlay(song, songs)} className="flex min-w-0 flex-1 items-center gap-3 text-left">
                     <span className="h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-white/[0.06]">
                         {cover ? <img src={cover} alt="" className="h-full w-full object-cover" loading="lazy" /> : <span className="grid h-full w-full place-items-center opacity-35"><Music2 size={18} /></span>}
@@ -119,6 +120,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
         onDragStart: (index: number) => { setDraggingIndex(index); setDropIndex(index); },
         onDragOver: (index: number) => setDropIndex(index),
         onDrop: (index: number) => finishDrag(dropIndex ?? index),
+        onDragEnd: () => { setDraggingIndex(null); setDropIndex(null); },
     }), [songs, currentSong, onPlay, onAdd, onRemove, onMove, secondaryText, draggingIndex, dropIndex]);
     // react-window reads this once when its scroll element is created. Restoring in the parent
     // layout effect can run before the List exposes its element, leaving the list at row zero.
