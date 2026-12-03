@@ -247,7 +247,37 @@ export class SonnetPixiRuntime {
         if (!this.options.paused) this.app.start();
     }
 
-    private resizeToHost(deferSceneRebuild = false) {
+    private resizeToHost(deferUntilSettled = false) {
+        if (this.destroyed) return false;
+        const width = Math.max(this.options.host.clientWidth, 320);
+        const height = Math.max(this.options.host.clientHeight, 240);
+        if (width === this.lastWidth && height === this.lastHeight) {
+            if (this.resizeRebuildTimer !== null) {
+                window.clearTimeout(this.resizeRebuildTimer);
+                this.resizeRebuildTimer = null;
+            }
+            return false;
+        }
+
+        if (this.resizeRebuildTimer !== null) {
+            window.clearTimeout(this.resizeRebuildTimer);
+            this.resizeRebuildTimer = null;
+        }
+        if (deferUntilSettled) {
+            // Ratio controls can emit dozens of ResizeObserver notifications while dragging.
+            // Leave the existing canvas and scene intact (CSS scales it to the host) and do one
+            // renderer resize + typography/filter rebuild after the dimensions stop changing.
+            this.resizeRebuildTimer = window.setTimeout(() => {
+                this.resizeRebuildTimer = null;
+                if (this.destroyed) return;
+                this.applyHostResize();
+            }, 180);
+            return true;
+        }
+        return this.applyHostResize();
+    }
+
+    private applyHostResize() {
         if (this.destroyed) return false;
         const width = Math.max(this.options.host.clientWidth, 320);
         const height = Math.max(this.options.host.clientHeight, 240);
@@ -264,29 +294,11 @@ export class SonnetPixiRuntime {
             this.destroyScene(this.songSwap.staged.scene);
             this.songSwap.staged = null;
         }
-
-        const rebuildViewport = () => {
-            this.resizeRebuildTimer = null;
-            if (this.destroyed) return;
-            this.clearScenes();
-            this.drawCredits(this.lastWidth, this.lastHeight);
-            this.drawOverlay(this.lastWidth, this.lastHeight);
-            // A paused player has no ticker to pick up the rebuilt scene.
-            if (this.options.paused) this.renderOnce();
-        };
-
-        if (this.resizeRebuildTimer !== null) {
-            window.clearTimeout(this.resizeRebuildTimer);
-            this.resizeRebuildTimer = null;
-        }
-        if (deferSceneRebuild) {
-            // Interface-ratio controls can emit dozens of ResizeObserver notifications while
-            // dragging. Resizing the canvas is cheap; rebuilding every glyph and filter per
-            // notification clears the stage repeatedly and makes the picture visibly flash.
-            this.resizeRebuildTimer = window.setTimeout(rebuildViewport, 180);
-        } else {
-            rebuildViewport();
-        }
+        this.clearScenes();
+        this.drawCredits(width, height);
+        this.drawOverlay(width, height);
+        // A paused player has no ticker to pick up the rebuilt scene.
+        if (this.options.paused) this.renderOnce();
         return true;
     }
 
