@@ -561,12 +561,9 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
             isLoadingMore: false,
             searchError: null,
             requestId,
-            searchResults: null,
-            collectionResults: null,
-            resultTotal: null,
-            offset: 0,
-            hasMore: false,
-            scrollTop: 0,
+            // Keep the previous successful result set visible until this request succeeds.
+            // The submitted query may change while the currently displayed rows remain useful.
+
         });
 
         try {
@@ -605,13 +602,8 @@ export const useSearchNavigationStore = create<SearchNavigationState>((set, get)
                 return false;
             }
             set({
-                searchResults: [],
-                collectionResults: [],
-                resultTotal: null,
-                hasMore: false,
-                offset: 0,
+                // A failed refresh must not erase the last successful result set or its pagination.
                 isSearching: false,
-                scrollTop: 0,
                 searchError: error instanceof Error ? error.message : 'search_failed',
             });
             return true;
