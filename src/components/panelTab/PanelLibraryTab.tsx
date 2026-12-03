@@ -320,9 +320,15 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         const ids = providerAccount?.likedSongIds ?? [];
         const signature = JSON.stringify(ids);
         const cached = activeProvider ? providerLikedSongsCache.get(activeProvider) : undefined;
-        if (!activeProvider || ids.length === 0 || providerAccount?.status !== 'authenticated') {
+        if (!activeProvider || providerAccount?.status !== 'authenticated') {
             setProviderLikedSongs([]);
             setIsProviderLikedLoading(false);
+            return () => { alive = false; };
+        }
+        if (ids.length === 0) {
+            setProviderLikedSongs([]);
+            setIsProviderLikedLoading(false);
+            providerLikedSongsCache.set(activeProvider, { signature, songs: [] });
             return () => { alive = false; };
         }
         if (cached?.signature === signature) {
@@ -330,21 +336,52 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
             setIsProviderLikedLoading(false);
             return () => { alive = false; };
         }
+
+        // Keep already-resolved songs whose provider IDs are still in the account list.
+        // A single like/unlike therefore fetches only the changed song instead of reloading
+        // every detail batch (the liked list can contain thousands of tracks).
+        const wantedIds = new Set(ids.map(String));
+        const resolvedById = new Map<string, SongResult>();
+        for (const song of cached?.songs ?? []) {
+            const source = getPlaybackSourceRef(song);
+            if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) {
+                resolvedById.set(String(source.mediaId), song);
+            }
+        }
+        const orderedResolved = () => ids.flatMap(id => {
+            const song = resolvedById.get(String(id));
+            return song ? [song] : [];
+        });
+        setProviderLikedSongs(orderedResolved());
+        const missingIds = ids.filter(id => !resolvedById.has(String(id)));
+        if (missingIds.length === 0) {
+            const songs = orderedResolved();
+            setProviderLikedSongs(songs);
+            providerLikedSongsCache.set(activeProvider, { signature, songs });
+            setIsProviderLikedLoading(false);
+            return () => { alive = false; };
+        }
+
         setIsProviderLikedLoading(true);
-        setProviderLikedSongs([]);
-        // Read in the provider's bounded detail batches and publish each successful batch.
-        // A single rejected batch must not discard songs already resolved or stop later batches.
+        // Read only missing details in bounded batches; successful batches remain visible if
+        // another batch fails, and stale-but-still-liked cached songs are never discarded.
         void (async () => {
             const batchSize = 25;
-            const loaded: SongResult[] = [];
             let allBatchesSucceeded = true;
-            for (let start = 0; start < ids.length; start += batchSize) {
+            for (let start = 0; start < missingIds.length; start += batchSize) {
                 if (!alive) return;
-                const batch = ids.slice(start, start + batchSize);
+                const batch = missingIds.slice(start, start + batchSize);
                 try {
                     const details = await omni.getSongDetails(activeProvider, batch);
-                    loaded.push(...details.flatMap(detail => detail.status === 'found' ? [detail.song as SongResult] : []));
-                    if (alive) setProviderLikedSongs([...loaded]);
+                    for (const detail of details) {
+                        if (detail.status !== 'found') continue;
+                        const song = detail.song as SongResult;
+                        const source = getPlaybackSourceRef(song);
+                        if (source.kind === 'online' && source.providerId === activeProvider && wantedIds.has(String(source.mediaId))) {
+                            resolvedById.set(String(source.mediaId), song);
+                        }
+                    }
+                    if (alive) setProviderLikedSongs(orderedResolved());
                 } catch (error) {
                     allBatchesSucceeded = false;
                     console.warn('[PlayerPanel] Failed to read provider liked-song batch:', {
@@ -356,7 +393,9 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                 }
             }
             if (alive && allBatchesSucceeded) {
-                providerLikedSongsCache.set(activeProvider, { signature, songs: [...loaded] });
+                const songs = orderedResolved();
+                setProviderLikedSongs(songs);
+                providerLikedSongsCache.set(activeProvider, { signature, songs });
             }
         })().finally(() => {
             if (alive) setIsProviderLikedLoading(false);
