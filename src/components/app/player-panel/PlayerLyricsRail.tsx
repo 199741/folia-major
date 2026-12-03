@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import type { Line, Theme } from '../../../types';
 
 type PlayerLyricsRailProps = {
@@ -17,6 +17,20 @@ const formatTime = (seconds: number) => {
 /** Fixed lyric column for the reference player workspace. It reads the same timed lines as the visualizer. */
 const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineIndex, onSeek, theme, isDaylight }) => {
     const visibleLines = lines.map((line, originalIndex) => ({ line, originalIndex }));
+    const scrollContainerRef = useRef<HTMLDivElement>(null);
+    const activeLineRef = useRef<HTMLButtonElement>(null);
+
+    // Keep the playing line in view as playback advances, without rebuilding the lyric list.
+    useEffect(() => {
+        const container = scrollContainerRef.current;
+        const activeLine = activeLineRef.current;
+        if (!container || !activeLine) return;
+        const containerRect = container.getBoundingClientRect();
+        const lineRect = activeLine.getBoundingClientRect();
+        const targetTop = container.scrollTop + lineRect.top - containerRect.top
+            - (container.clientHeight - lineRect.height) / 2;
+        container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+    }, [currentLineIndex, lines]);
 
     return (
         <aside
@@ -28,12 +42,13 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
                 <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
                 <span className="text-xs text-zinc-500">{lines.length} 行</span>
             </header>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
+            <div ref={scrollContainerRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-3">
                 {visibleLines.length ? visibleLines.map(({ line, originalIndex }) => {
                     const active = originalIndex === currentLineIndex;
                     return (
                         <button
                             key={line.id ?? `${line.startTime}-${originalIndex}`}
+                            ref={active ? activeLineRef : undefined}
                             type="button"
                             onClick={() => onSeek?.(line.startTime)}
                             className={`mb-1 block w-full rounded-xl px-3 py-3 text-left transition-colors ${active
