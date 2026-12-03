@@ -128,7 +128,7 @@ const PanelSurface: React.FC<PanelSurfaceProps> = ({ hasHandle, isCover, tabKey,
 
             {/* As wide as the surface, so the scrollbar (the kit's, as wide as the padding) lies in the surface's own padding. */}
             <div
-                className="st-t-unfold flex min-h-0 shrink flex-col overflow-hidden transition-[height]"
+                className={`st-t-unfold flex min-h-0 shrink flex-col overflow-hidden transition-[height] ${embedded ? 'flex-1' : ''}`}
                 style={{ height: bodyHeight, marginInline: -PADDING_PX }}
             >
                 <div
@@ -161,9 +161,10 @@ const PanelShell: React.FC<PanelShellProps> = ({ isOpen, handle, embedded = fals
     // （bottomDock.css 平移这一层）。面板开着时胶囊不再悬停展开，免得两块玻璃叠在一起。
     const isDocked = useIsDockCompactWithCapsule();
     useEffect(() => {
+        if (embedded) return;
         useBottomDockStore.getState().setCompanionOpen('floating-player-panel', isOpen);
         return () => useBottomDockStore.getState().setCompanionOpen('floating-player-panel', false);
-    }, [isOpen]);
+    }, [isOpen, embedded]);
 
     if (embedded) {
         return (
