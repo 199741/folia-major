@@ -233,7 +233,7 @@ const Spout2PanelControl: React.FC = () => {
                                 aria-pressed={enabled}
                                 className={`relative h-[22px] w-[40px] shrink-0 rounded-full transition-colors disabled:opacity-45 ${enabled ? 'bg-emerald-500' : 'bg-white/20'}`}
                             >
-                                <span className={`absolute top-[4px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform ${enabled ? 'translate-x-[22px]' : 'translate-x-[4px]'}`} />
+                                <span className={`absolute left-[3px] top-[4px] h-[14px] w-[14px] rounded-full bg-white shadow-sm transition-transform duration-200 ease-out ${enabled ? 'translate-x-[20px]' : 'translate-x-0'}`} />
                             </button>
                         </section>
 
