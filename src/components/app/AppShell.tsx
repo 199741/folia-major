@@ -89,7 +89,7 @@ const AppShell: React.FC<AppShellProps> = ({
     const playerHeaderBlur = usePlayerChromeSettingsStore(state => state.playerHeaderBlur);
     // 窗口按钮靠左时，锁和切歌按钮照镜像排在它们右边，离窗口左缘的距离与靠右时离右缘的一样。
     const titlebarSide = usePlayerChromeSettingsStore(state => state.titlebarSide);
-    const leftControls = titlebarSide === 'left';
+    const leftControls = !isPlayerView && titlebarSide === 'left';
     // 窗口带 mac 系统红绿灯时自绘按钮只剩遥控/全屏，锁和切歌按钮跟着靠过去；靠左时整组让开红绿灯。
     const nativeTrafficLights = useNativeTrafficLights();
     // 红绿灯是原生的，不跟界面缩放走，给它让的位置要按缩放换回 CSS 像素。
@@ -97,7 +97,7 @@ const AppShell: React.FC<AppShellProps> = ({
     const windowControlsExtent = resolveWindowControlsExtent({
         hasFullscreenButton: hasFullscreenTitlebarButton,
         nativeTrafficLights,
-        side: titlebarSide,
+        side: isPlayerView ? 'right' : titlebarSide,
         zoom: uiZoom,
     });
     const titlebarEdge = leftControls ? 'left' : 'right';
@@ -181,7 +181,8 @@ const AppShell: React.FC<AppShellProps> = ({
     }, [useCustomWindowRadius]);
 
     const shouldApplyWindowRadius = useCustomWindowRadius && !isWindowMaximized && !isWindowFullscreen;
-    const areTitlebarControlsVisible = isTitlebarRevealed || alwaysShowMainWindowTitlebar;
+    // 播放页把整组窗口控制按钮固定在中央视觉舞台右上角，无需悬停整个窗口顶边才能操作。
+    const areTitlebarControlsVisible = isPlayerView || isTitlebarRevealed || alwaysShowMainWindowTitlebar;
     // 播放页顶栏模糊背景：浅色主题压在深色画面上时，标题栏按钮看不清，开了就给播放页也垫上主页那层磨砂底。
     // 跟着按钮一起出现（悬停顶部或「始终显示标题栏控制按钮」），点击穿透时按钮都藏了，底也不画。
     const showsPlayerHeaderBlur = isPlayerView && playerHeaderBlur && !isMainWindowClickThroughEnabled;
@@ -236,7 +237,9 @@ const AppShell: React.FC<AppShellProps> = ({
                             className={titlebarBackdropClassName}
                         />
                     )}
-                    <div className="relative h-full">
+                    <div className={isPlayerView
+                        ? 'absolute top-[clamp(88px,9.6vh,104px)] left-[clamp(256px,22vw,340px)] right-[clamp(256px,22vw,340px)] h-8'
+                        : 'relative h-full'}>
                         <TitlebarDragZone active={usesCustomWindowChrome} />
                         <div
                             className={`pointer-events-auto absolute ${window.electron?.platform === 'darwin' ? 'top-1' : 'top-0'} z-20 h-full flex items-center`}
@@ -248,7 +251,7 @@ const AppShell: React.FC<AppShellProps> = ({
                                 title={isMainWindowClickThroughEnabled ? t('remote.disableClickThrough') : t('remote.enableClickThrough')}
                                 onClick={onToggleMainWindowClickThrough}
                                 className={`flex h-7 w-7 items-center justify-center rounded-full border shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all duration-200 ${
-                                    showMainWindowClickThroughToggle
+                                    (showMainWindowClickThroughToggle || (isPlayerView && !isMainWindowClickThroughEnabled))
                                         ? 'click-through-interactive pointer-events-auto opacity-100 translate-y-0'
                                         : 'pointer-events-none opacity-0 -translate-y-1'
                                 } ${
@@ -298,7 +301,7 @@ const AppShell: React.FC<AppShellProps> = ({
                         </div>
                         <div className="pointer-events-auto absolute top-0 z-10 h-full" style={{ [titlebarEdge]: windowControlsOffset }}>
                             <WindowControls
-                                side={titlebarSide}
+                                side={isPlayerView ? 'right' : titlebarSide}
                                 revealed={areTitlebarControlsVisible}
                                 isDaylight={isDaylight}
                                 isMainWindowClickThroughEnabled={isMainWindowClickThroughEnabled}
