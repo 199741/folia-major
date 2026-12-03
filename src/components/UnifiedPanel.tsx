@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Heart, ListMusic, Clock3, Music2, Settings } from 'lucide-react';
+import { Search, Heart, ListMusic, Clock3, Music2 } from 'lucide-react';
 import { locatePlayingSong } from './app/playing-song-locator/playingSongLocator';
 import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
@@ -196,7 +196,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
         showOpenPanelCloseButton,
         isPanelGuideHotspotActive = false,
         hideToggleButton = false,
-        onOpenSettings,
         onOpenCommandPalette,
         isCommandPaletteOpen = false,
         transparentPlayerBackground,
@@ -327,18 +326,6 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                             handleNavigateHome();
                         }}
                     />
-                </div>
-                <div className="mt-3 shrink-0 border-t border-[var(--st-line)] pt-3">
-                    <button
-                        type="button"
-                        onClick={() => onOpenSettings?.()}
-                        data-testid="player-workspace-settings-button"
-                        aria-label={t('ui.options')}
-                        className="st-t-fast flex h-11 w-full items-center gap-3 rounded-xl border border-[var(--st-line)] bg-[var(--st-fill)] px-3 text-sm font-medium text-[color:var(--st-t2)] transition-colors hover:bg-[var(--st-fill2)] hover:text-[color:var(--st-t1)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400"
-                    >
-                        <Settings size={17} aria-hidden="true" />
-                        <span>{t('ui.options')}</span>
-                    </button>
                 </div>
             </div>
         </PanelShell>
