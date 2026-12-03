@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { DEFAULT_TICI_TUNING } from '../../../types';
 import type { TiciTuning } from '../../../types';
@@ -24,7 +24,22 @@ const VisualizerTici: React.FC<VisualizerSharedProps> = props => {
     const tuning = useMemo(() => resolveTuning(ticiTuning), [ticiTuning]);
     const fontStack = resolveThemeFontStack(theme);
     const fontWeight = resolveThemeFontWeight(theme, 600);
-    const safeCurrent = lines.length > 0 ? clamp(currentLineIndex, 0, lines.length - 1) : -1;
+    // During instrumental gaps the lyric clock may report -1 between timed lines.
+    // Keep the last valid anchor so the prompt does not jump back to line zero.
+    // Reset the held anchor when a different song's lyric list is loaded.
+    const songKey = lines.length > 0
+        ? `${lines[0].startTime}-${lines[0].fullText}-${lines.length}`
+        : '';
+    const heldAnchor = useRef<{ songKey: string; lineIndex: number }>({ songKey, lineIndex: -1 });
+    if (heldAnchor.current.songKey !== songKey) {
+        heldAnchor.current = { songKey, lineIndex: -1 };
+    }
+    if (lines.length > 0 && currentLineIndex >= 0) {
+        heldAnchor.current.lineIndex = clamp(currentLineIndex, 0, lines.length - 1);
+    }
+    const safeCurrent = lines.length > 0
+        ? clamp(heldAnchor.current.lineIndex, 0, lines.length - 1)
+        : -1;
     const firstOffset = -Math.floor((tuning.rowCount - 1) / 2);
     const visible = Array.from({ length: tuning.rowCount }, (_, slot) => {
         const offset = firstOffset + slot;
