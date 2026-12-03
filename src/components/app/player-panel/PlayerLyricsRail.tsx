@@ -49,7 +49,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
         <aside
             aria-label="歌词"
             data-testid="player-lyrics-rail"
-            className={`fixed right-0 top-0 z-[35] flex h-full w-[clamp(240px,21vw,334px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
+            className={`fixed right-0 top-0 z-[35] flex h-full w-[clamp(256px,22vw,340px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
         >
             <header className={`flex h-[72px] shrink-0 items-center justify-between border-b px-5 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
                 <h2 className="text-[15px] font-semibold tracking-wide">歌词</h2>
