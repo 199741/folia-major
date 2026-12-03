@@ -4,22 +4,20 @@ import { useTranslation } from 'react-i18next';
 import { usePlayingFromCollection } from '../../app/playing-song-locator/usePlayingFromCollection';
 import { openAddToPlaylist, useAddToPlaylistStore } from '../../../stores/useAddToPlaylistStore';
 import { Tooltip } from '../../modal/settings/kit/Tooltip';
-import { LikeButton, type SongLike } from './LikeButton';
 import { PanelIconButton } from './PanelIconButton';
 
 // src/components/panelTab/shell/SongActions.tsx
-// The row under the song's title on the cover tab, always in view: like, add to a playlist, the
+// The row under the song's title on the cover tab, always in view: add to a playlist, the
 // collection the queue is playing from, and at the right the way home and the options.
 
 type SongActionsProps = {
-    like: SongLike;
     /** Finds the playing song on its collection's page. */
     onLocatePlayingSong: () => void;
     onNavigateHome: () => void;
     onOpenSettings?: () => void;
 };
 
-const SongActions: React.FC<SongActionsProps> = ({ like, onLocatePlayingSong, onNavigateHome, onOpenSettings }) => {
+const SongActions: React.FC<SongActionsProps> = ({ onLocatePlayingSong, onNavigateHome, onOpenSettings }) => {
     const { t } = useTranslation();
     // Answered by AddToPlaylistHost, which owns the picker now: the same question is asked by a
     // command that can fire with this panel closed, so it cannot be derived from panel props.
@@ -30,7 +28,6 @@ const SongActions: React.FC<SongActionsProps> = ({ like, onLocatePlayingSong, on
 
     return (
         <div className="mt-3.5 flex items-center gap-1.5">
-            <LikeButton like={like} filled />
             {addToPlaylist.isApplicable && (
                 <PanelIconButton
                     label={addToPlaylist.disabledReason || t('localMusic.addToPlaylist')}
