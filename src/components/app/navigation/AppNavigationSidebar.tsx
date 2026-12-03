@@ -1,16 +1,15 @@
-import { House, ListMusic, Music2 } from 'lucide-react';
+import { ListMusic, Music2 } from 'lucide-react';
 import type { AppView } from '../../../stores/useAppViewStore';
 
 type AppNavigationSidebarProps = {
     currentView: AppView;
     isDaylight: boolean;
-    onNavigateHome: () => void;
     onNavigatePlayer: () => void;
     onNavigateQueue: () => void;
 };
 
 type NavigationItem = {
-    id: 'home' | 'player' | 'queue';
+    id: 'player' | 'queue';
     label: string;
     icon: typeof House;
     onSelect: () => void;
@@ -19,12 +18,10 @@ type NavigationItem = {
 export default function AppNavigationSidebar({
     currentView,
     isDaylight,
-    onNavigateHome,
     onNavigatePlayer,
     onNavigateQueue,
 }: AppNavigationSidebarProps) {
     const items: NavigationItem[] = [
-        { id: 'home', label: '首页', icon: House, onSelect: onNavigateHome },
         { id: 'player', label: '播放', icon: Music2, onSelect: onNavigatePlayer },
         { id: 'queue', label: '队列', icon: ListMusic, onSelect: onNavigateQueue },
     ];
