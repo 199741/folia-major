@@ -197,6 +197,7 @@ export const useObsBrowserSourcePublisher = ({
         temperaLayer: { id: string; name: string; url: string }[];
     }>({ cappellaEmoji: [], cappellaAvatar: [], monetBackground: null, monetPortrait: null, temperaLayer: [] });
     const isExternallyRendering = status.enabled && status.clientCount > 0;
+    const isPublishingForRenderer = (status.enabled || status.spoutEnabled) && status.clientCount > 0;
     const lastPublishedClockRef = useRef<ObsBrowserSourceClock | null>(null);
     const lastClockPublishMsRef = useRef(0);
     const configPublicationTrackerRef = useRef(new ObsBrowserSourceConfigPublicationTracker());
@@ -222,7 +223,7 @@ export const useObsBrowserSourcePublisher = ({
     // A blob: cover is read into a data URL only while the source is on. Off, nothing is published,
     // and reading every blob: cover here set this hook's state twice a song change - two renders
     // of the whole app - for a config nobody received.
-    const inlinesCover = status.enabled && isObsBrowserSourceBlobCoverUrl(coverUrl);
+    const inlinesCover = (status.enabled || status.spoutEnabled) && isObsBrowserSourceBlobCoverUrl(coverUrl);
     useEffect(() => {
         if (!inlinesCover || !coverUrl) {
             return;
@@ -395,7 +396,7 @@ export const useObsBrowserSourcePublisher = ({
     useEffect(() => {
         const tracker = configPublicationTrackerRef.current;
         const publishConfig = window.electron?.publishObsBrowserSourceConfig;
-        if (!status.enabled || !publishConfig) {
+        if (!(status.enabled || status.spoutEnabled) || !publishConfig) {
             tracker.reset();
             return;
         }
@@ -411,20 +412,20 @@ export const useObsBrowserSourcePublisher = ({
                 tracker.markFailed(publication.signature);
                 console.warn('[OBS] Failed to publish browser source config', error);
             });
-    }, [config, status.enabled]);
+    }, [config, status.enabled, status.spoutEnabled]);
 
     useEffect(() => {
-        if (!isExternallyRendering || !window.electron?.publishObsBrowserSourceClock) {
+        if (!isPublishingForRenderer || !window.electron?.publishObsBrowserSourceClock) {
             return;
         }
 
         publishClock();
         const intervalId = window.setInterval(publishClock, OBS_CLOCK_INTERVAL_MS);
         return () => window.clearInterval(intervalId);
-    }, [isExternallyRendering, publishClock]);
+    }, [isPublishingForRenderer, publishClock]);
 
     useEffect(() => {
-        if (!isExternallyRendering) {
+        if (!isPublishingForRenderer) {
             return;
         }
 
@@ -447,10 +448,10 @@ export const useObsBrowserSourcePublisher = ({
                 publishClock();
             }
         });
-    }, [currentTime, isExternallyRendering, publishClock]);
+    }, [currentTime, isPublishingForRenderer, publishClock]);
 
     useEffect(() => {
-        if (!isExternallyRendering || !window.electron?.publishObsBrowserSourceAudio) {
+        if (!isPublishingForRenderer || !window.electron?.publishObsBrowserSourceAudio) {
             return;
         }
 
@@ -463,7 +464,7 @@ export const useObsBrowserSourcePublisher = ({
         publishAudio();
         const intervalId = window.setInterval(publishAudio, OBS_AUDIO_INTERVAL_MS);
         return () => window.clearInterval(intervalId);
-    }, [buildAudio, isExternallyRendering]);
+    }, [buildAudio, isPublishingForRenderer]);
 
     return {
         obsBrowserSourceStatus: status,
