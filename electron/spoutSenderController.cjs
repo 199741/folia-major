@@ -28,6 +28,7 @@ function createSpoutSenderController({
   nativeImage,
   screen,
   getMainWindow,
+  getCaptureWindow,
   resolveSenderPath,
   platform = process.platform,
   logger = console,
@@ -39,8 +40,10 @@ function createSpoutSenderController({
   let frames = 0;
   let lastError = null;
 
+  const captureWindow = () => getCaptureWindow?.() ?? getMainWindow();
+
   const stopSubscription = () => {
-    const window = getMainWindow();
+    const window = captureWindow();
     if (frameSubscriptionActive && window && !window.isDestroyed()) {
       try { window.webContents.endFrameSubscription(); } catch {}
     }
@@ -74,7 +77,7 @@ function createSpoutSenderController({
   // Use its actual pixel dimensions: on Windows this is already a physical-pixel bitmap.
   const onFrame = (frameImage) => {
     if (!child || child.killed || !captureBounds || isWriting || !frameImage || frameImage.isEmpty?.()) return;
-    const window = getMainWindow();
+    const window = captureWindow();
     if (!window || window.isDestroyed()) return;
 
     try {
@@ -203,7 +206,7 @@ function createSpoutSenderController({
 
   const setBounds = (value) => {
     captureBounds = validBounds(value);
-    const window = getMainWindow();
+    const window = captureWindow();
     if (!captureBounds) {
       stopSubscription();
       return false;
