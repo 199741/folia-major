@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Play, Pause } from 'lucide-react';
+import { Play, Pause, Minus, Plus } from 'lucide-react';
 import { MotionValue } from 'framer-motion';
 import ProgressBar from './ProgressBar';
 import { PlayerState, LyricData, Theme } from '../types';
@@ -112,6 +112,8 @@ interface FloatingPlayerControlsProps {
     loopMode: 'off' | 'all' | 'one';
     currentView: 'home' | 'player' | 'lattice';
     audioSrc: string | null;
+    playbackRate: number;
+    onPlaybackRateChange: (rate: number) => void;
     canTogglePlay?: boolean;
     lyrics: LyricData | null;
     onSeek: (time: number) => void;
@@ -163,6 +165,8 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
     loopMode,
     currentView,
     audioSrc,
+    playbackRate,
+    onPlaybackRateChange,
     canTogglePlay = false,
     lyrics,
     onSeek,
@@ -893,6 +897,9 @@ const FloatingPlayerControls: React.FC<FloatingPlayerControlsProps> = ({
                                     slotContext={resolvedSlotContext}
                                     onCustomizePrimary={slotCustomization.openPrimaryPicker}
                                     onCustomizeSecondary={slotCustomization.openSecondaryPicker}
+                                    playbackRate={playbackRate}
+                                    onPlaybackRateChange={onPlaybackRateChange}
+                                    showPlaybackSpeed={currentView === 'player'}
                                 />
                             ) : (
                                 <CollapsedView
@@ -994,6 +1001,9 @@ interface ExpandedViewProps {
     slotContext: PlayerControlSlotContext;
     onCustomizePrimary: (anchorRect: DOMRect) => void;
     onCustomizeSecondary: (anchorRect: DOMRect) => void;
+    playbackRate: number;
+    onPlaybackRateChange: (rate: number) => void;
+    showPlaybackSpeed: boolean;
 }
 
 const ExpandedView: React.FC<ExpandedViewProps> = ({
@@ -1017,6 +1027,9 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
     slotContext,
     onCustomizePrimary,
     onCustomizeSecondary,
+    playbackRate,
+    onPlaybackRateChange,
+    showPlaybackSpeed,
 }) => {
     const isHifiRoute = useIsHifiRoute();
     const progressBar = (
@@ -1111,6 +1124,42 @@ const ExpandedView: React.FC<ExpandedViewProps> = ({
                 </HifiProgressRow>
             ) : (
                 <div className={PROGRESS_ROW_CLASS}>{progressBar}</div>
+            )}
+            {showPlaybackSpeed && (
+                <div className="col-span-3 flex items-center justify-end gap-2 pt-1 text-xs" data-testid="playback-speed-control">
+                    <span className="mr-1 select-none text-white/55" style={{ color: isDaylight ? 'rgba(24,24,27,0.58)' : 'rgba(255,255,255,0.55)' }}>速度</span>
+                    <button
+                        type="button"
+                        aria-label="降低播放速度"
+                        title="降低播放速度"
+                        disabled={controlsDisabled || isHifiRoute || playbackRate <= 0.5}
+                        onClick={(event) => { event.stopPropagation(); onPlaybackRateChange(Math.max(0.5, Math.round((playbackRate - 0.05) * 100) / 100)); }}
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        style={{ color: isDaylight ? '#52525b' : undefined }}
+                    ><Minus size={13} /></button>
+                    <input
+                        aria-label="播放速度"
+                        title={isHifiRoute ? 'HiFi 播放模式暂不支持倍速调节' : '播放速度'}
+                        type="range"
+                        min="0.5"
+                        max="2"
+                        step="0.05"
+                        value={playbackRate}
+                        disabled={controlsDisabled || isHifiRoute}
+                        onChange={(event) => onPlaybackRateChange(Number(event.currentTarget.value))}
+                        className="h-1 w-24 cursor-pointer accent-white disabled:cursor-not-allowed disabled:opacity-40"
+                    />
+                    <button
+                        type="button"
+                        aria-label="提高播放速度"
+                        title="提高播放速度"
+                        disabled={controlsDisabled || isHifiRoute || playbackRate >= 2}
+                        onClick={(event) => { event.stopPropagation(); onPlaybackRateChange(Math.min(2, Math.round((playbackRate + 0.05) * 100) / 100)); }}
+                        className="flex h-6 w-6 items-center justify-center rounded-full text-white/60 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+                        style={{ color: isDaylight ? '#52525b' : undefined }}
+                    ><Plus size={13} /></button>
+                    <span className="w-10 text-right font-mono tabular-nums" style={{ color: isDaylight ? '#52525b' : 'rgba(255,255,255,0.72)' }}>{playbackRate.toFixed(2)}x</span>
+                </div>
             )}
         </div>
     );
