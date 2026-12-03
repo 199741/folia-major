@@ -12,7 +12,6 @@ import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
 import SongHeader from './panelTab/shell/SongHeader';
 import TabDock from './panelTab/shell/TabDock';
-import PanelHandle from './panelTab/shell/PanelHandle';
 import type { OnlineLyricsState } from '../types';
 import type { AudioQualityPreference } from '../types/onlineMusic';
 import type { ThemeSourceModel } from '../hooks/themeControllerState';
@@ -142,10 +141,12 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const { t } = useTranslation();
     // Read here and not handed down from App.tsx: a change of tab renders the panel, not the app.
     const currentTab = useAppViewStore(state => state.panelTab);
+    // The player library is a fixed workspace panel; navigation actions may leave the player,
+    // but nothing inside this panel should collapse it via the old floating toggle control.
+    const onToggle = () => {};
     const {
         isOpen,
         onTabChange,
-        onToggle,
         onNavigateHome,
         onNavigateHomeDirect,
         coverUrl,
@@ -253,7 +254,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     return (
         <PanelShell
             isOpen={isOpen}
-            hasHandle={showOpenPanelCloseButton && !hideToggleButton}
+            hasHandle={false}
             isCover={isCover}
             tabKey={currentTab}
             theme={theme}
@@ -301,19 +302,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                 </SongHeader>
             )}
             dock={<TabDock tabs={tabs} currentTab={currentTab} onTabChange={onTabChange} />}
-            handle={(
-                <PanelHandle
-                    isOpen={isOpen}
-                    onToggle={onToggle}
-                    theme={theme}
-                    isDaylight={isDaylight}
-                    showOpenPanelCloseButton={showOpenPanelCloseButton}
-                    isPanelGuideHotspotActive={isPanelGuideHotspotActive}
-                    hideToggleButton={hideToggleButton}
-                    onOpenCommandPalette={onOpenCommandPalette}
-                    isCommandPaletteOpen={isCommandPaletteOpen}
-                />
-            )}
+            handle={null}
         >
             <div className="flex h-[var(--pn-tab-room)] min-h-[260px] w-full flex-col">
                 <div className="min-h-0 flex-1 overflow-hidden">
