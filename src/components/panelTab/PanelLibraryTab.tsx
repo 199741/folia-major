@@ -233,6 +233,8 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const [isProviderLikedLoading, setIsProviderLikedLoading] = useState(false);
     const [providerPlaylistSongs, setProviderPlaylistSongs] = useState<SongResult[]>([]);
     const [isProviderPlaylistLoading, setIsProviderPlaylistLoading] = useState(false);
+    const [providerPlaylistError, setProviderPlaylistError] = useState(false);
+    const [providerPlaylistRetry, setProviderPlaylistRetry] = useState(0);
     const playlists = useFoliaPlaylistsStore(state => state.playlists);
     const refreshPlaylists = useFoliaPlaylistsStore(state => state.refresh);
     const favorite = useFavoriteFoliaPlaylist();
@@ -302,19 +304,40 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
         if (!selectedProviderPlaylist) {
             setProviderPlaylistSongs([]);
             setIsProviderPlaylistLoading(false);
+            setProviderPlaylistError(false);
             return () => { alive = false; };
         }
+        setProviderPlaylistSongs([]);
+        setProviderPlaylistError(false);
         setIsProviderPlaylistLoading(true);
-        void omni.getCollectionTracks(selectedProviderPlaylist as OmniCollection, { limit: 100, offset: 0 }).then(page => {
-            if (alive) setProviderPlaylistSongs(page.items as SongResult[]);
-        }).catch(error => {
-            console.warn('[PlayerPanel] Failed to read provider playlist:', error);
-            if (alive) setProviderPlaylistSongs([]);
-        }).finally(() => {
-            if (alive) setIsProviderPlaylistLoading(false);
-        });
+        void (async () => {
+            const loaded: SongResult[] = [];
+            let offset = 0;
+            let hasMore = true;
+            try {
+                // Provider playlists may contain more than 100 tracks. Follow the provider's
+                // pagination contract and publish each successful page progressively.
+                while (hasMore && alive) {
+                    const page = await omni.getCollectionTracks(selectedProviderPlaylist as OmniCollection, { limit: 100, offset });
+                    loaded.push(...page.items as SongResult[]);
+                    if (alive) setProviderPlaylistSongs([...loaded]);
+                    hasMore = page.hasMore && page.nextOffset > offset;
+                    offset = page.nextOffset;
+                }
+            } catch (error) {
+                console.warn('[PlayerPanel] Failed to read provider playlist page:', {
+                    providerId: selectedProviderPlaylist.providerId,
+                    playlistId: selectedProviderPlaylist.id,
+                    loaded: loaded.length,
+                    error,
+                });
+                if (alive) setProviderPlaylistError(true);
+            } finally {
+                if (alive) setIsProviderPlaylistLoading(false);
+            }
+        })();
         return () => { alive = false; };
-    }, [selectedProviderPlaylist]);
+    }, [selectedProviderPlaylist, providerPlaylistRetry]);
     useEffect(() => {
         let alive = true;
         const ids = providerAccount?.likedSongIds ?? [];
@@ -477,7 +500,14 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                                 <span className="min-w-0"><span className="block truncate text-[13px] font-medium">{selectedProviderPlaylist?.name || selectedLocalPlaylist?.name || '歌单'}</span><span className="mt-1 block text-[11px] text-white/40">{selectedProviderPlaylist ? '在线歌单' : '本地歌单'}</span></span>
                             </div>
                             {selectedProviderPlaylist
-                                ? (providerPlaylistSongs.length ? <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`provider-playlist:${selectedPlaylist}`} /> : <div className="py-8 text-center text-xs text-white/35">{isProviderPlaylistLoading ? '正在读取歌单…' : '歌单暂无歌曲'}</div>)
+                                ? (
+                                    <>
+                                        {providerPlaylistSongs.length > 0 && <TrackRows songs={providerPlaylistSongs} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`provider-playlist:${selectedPlaylist}`} />}
+                                        {isProviderPlaylistLoading && <div className="py-3 text-center text-[11px] text-white/35">已读取 {providerPlaylistSongs.length} 首，继续加载…</div>}
+                                        {providerPlaylistError && <div className="flex flex-col items-center gap-2 py-4 text-center"><span className="text-[11px] text-amber-200/70">部分歌曲读取失败，已保留成功加载的 {providerPlaylistSongs.length} 首</span><button type="button" onClick={() => setProviderPlaylistRetry(value => value + 1)} className="rounded-lg bg-white/[0.07] px-3 py-1.5 text-[11px] text-white/70 transition-colors hover:bg-white/[0.12]">重新加载歌单</button></div>}
+                                        {!isProviderPlaylistLoading && !providerPlaylistError && providerPlaylistSongs.length === 0 && <div className="py-8 text-center text-xs text-white/35">歌单暂无歌曲</div>}
+                                    </>
+                                )
                                 : favoriteContent.playlist ? <TrackRows songs={favoriteContent.playlist.entries.map(entry => entry.song)} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey={`folia-playlist:${selectedPlaylist}`} /> : <div className="py-8 text-center text-xs text-white/35">正在读取歌单…</div>}
                         </>
                     ) : (
