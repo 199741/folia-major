@@ -16,7 +16,7 @@ import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
 import SongHeader from './panelTab/shell/SongHeader';
 import TabDock from './panelTab/shell/TabDock';
-import type { SongLike } from './panelTab/shell/LikeButton';
+import LikeButton, { type SongLike } from './panelTab/shell/LikeButton';
 import { getPlaybackSourceRef } from '../utils/appPlaybackGuards';
 import { canSaveQueueAsPlaylist } from '../utils/queueReorder';
 import { canDislikeCurrentSong, resolveLikeAvailability } from '../utils/playerLikeAvailability';
@@ -213,7 +213,7 @@ const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel }> = ({ model 
                     isBig={isCover}
                     currentSong={currentSong}
                     coverUrl={coverUrl}
-                    like={like}
+                    account={accountController}
                     onShowCover={() => onTabChange('cover')}
                 >
                     <SongCredits
@@ -244,8 +244,8 @@ const FloatingPlayerPanel: React.FC<{ model: PlayerPanelViewModel }> = ({ model 
                         }}
                         onCopySongInfoSuccess={onCopySongInfoSuccess}
                     />
+                    <LikeButton like={like} />
                     <SongActions
-                        like={like}
                         onLocatePlayingSong={handleLocatePlayingSong}
                         onNavigateHome={handleNavigateHome}
                         onOpenSettings={onOpenSettings ? handleOpenSettings : undefined}
