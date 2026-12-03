@@ -2560,12 +2560,14 @@ installCrashHandlers({
 
 
 let mainWindow = null;
+let spoutRenderWindow = null;
 const spoutSender = createSpoutSenderController({
   app,
   spawn,
   nativeImage,
   screen,
   getMainWindow: () => mainWindow,
+  getCaptureWindow: () => spoutRenderWindow,
   resolveSenderPath: () => {
     const override = process.env.FOLIA_SPOUT_SENDER_PATH;
     if (override) return fs.existsSync(override) ? override : null;
@@ -2850,6 +2852,10 @@ function isObsBrowserSourceEnabled() {
   return Boolean(store.get(OBS_BROWSER_SOURCE_ENABLED_SETTING_KEY));
 }
 
+function isObsBrowserSourceAvailable() {
+  return isObsBrowserSourceEnabled() || Boolean(spoutSender.getStatus().enabled);
+}
+
 function getObsBrowserSourceToken({ generateIfMissing = false } = {}) {
   const existing = store.get(OBS_BROWSER_SOURCE_TOKEN_SETTING_KEY);
   if (typeof existing === 'string' && existing.trim()) {
@@ -2866,7 +2872,7 @@ function getObsBrowserSourceToken({ generateIfMissing = false } = {}) {
 }
 
 function buildObsBrowserSourceUrl() {
-  const token = getObsBrowserSourceToken({ generateIfMissing: isObsBrowserSourceEnabled() });
+  const token = getObsBrowserSourceToken({ generateIfMissing: isObsBrowserSourceAvailable() });
   if (!token) {
     return null;
   }
@@ -2878,6 +2884,7 @@ function buildObsBrowserSourceStatus() {
   const token = getObsBrowserSourceToken({ generateIfMissing: isObsBrowserSourceEnabled() });
   return {
     enabled: isObsBrowserSourceEnabled(),
+    spoutEnabled: Boolean(spoutSender.getStatus().enabled),
     port: getConfiguredObsBrowserSourcePort(),
     token,
     url: token ? buildObsBrowserSourceUrl() : null,
@@ -5143,8 +5150,8 @@ async function handleObsBrowserSourceHttpRequest(req, res) {
     return;
   }
 
-  if (!isObsBrowserSourceEnabled()) {
-    sendObsJson(res, 503, { error: 'OBS browser source is disabled.' });
+  if (!isObsBrowserSourceAvailable()) {
+    sendObsJson(res, 503, { error: 'OBS browser source and Spout2 output are disabled.' });
     return;
   }
 
@@ -5194,7 +5201,7 @@ async function handleObsBrowserSourceHttpRequest(req, res) {
 }
 
 async function startObsBrowserSourceServerIfNeeded() {
-  if (!isObsBrowserSourceEnabled()) {
+  if (!isObsBrowserSourceAvailable()) {
     return;
   }
 
@@ -5242,7 +5249,7 @@ async function stopObsBrowserSourceServer() {
 }
 
 async function syncObsBrowserSourceServerState() {
-  if (isObsBrowserSourceEnabled()) {
+  if (isObsBrowserSourceAvailable()) {
     await startObsBrowserSourceServerIfNeeded();
   } else {
     await stopObsBrowserSourceServer();
@@ -7573,12 +7580,61 @@ ipcMain.handle('spout2-get-status', createSenderGuardedHandler({
 ipcMain.handle('spout2-start', createSenderGuardedHandler({
   channel: 'spout2-start',
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
-  handler: () => spoutSender.start(),
+  handler: async () => {
+    const status = spoutSender.start();
+    if (!status.enabled) return status;
+    try {
+      await startObsBrowserSourceServerIfNeeded();
+      if (!spoutRenderWindow || spoutRenderWindow.isDestroyed()) {
+        spoutRenderWindow = new BrowserWindow({
+          show: false,
+          width: 1920,
+          height: 1080,
+          webPreferences: {
+            offscreen: true,
+            backgroundThrottling: false,
+            contextIsolation: true,
+            nodeIntegration: false,
+            sandbox: true,
+          },
+        });
+        spoutRenderWindow.webContents.setFrameRate(60);
+        spoutRenderWindow.on('closed', () => {
+          spoutRenderWindow = null;
+          spoutSender.stop();
+          void syncObsBrowserSourceServerState();
+          broadcastObsBrowserSourceStatus();
+        });
+      }
+      await spoutRenderWindow.loadURL(buildObsBrowserSourceUrl());
+      spoutSender.setBounds({ x: 0, y: 0, width: 1920, height: 1080 });
+      broadcastObsBrowserSourceStatus();
+      return spoutSender.getStatus();
+    } catch (error) {
+      console.warn('[Spout2] isolated renderer failed to start:', error);
+      spoutSender.stop();
+      if (spoutRenderWindow && !spoutRenderWindow.isDestroyed()) spoutRenderWindow.destroy();
+      spoutRenderWindow = null;
+      await syncObsBrowserSourceServerState();
+      broadcastObsBrowserSourceStatus();
+      return { ...spoutSender.getStatus(), error: error?.message || String(error) };
+    }
+  },
 }));
 ipcMain.handle('spout2-stop', createSenderGuardedHandler({
   channel: 'spout2-stop',
   isTrusted: (event) => isTrustedMainWindowContents(event.sender),
-  handler: () => spoutSender.stop(),
+  handler: async () => {
+    const status = spoutSender.stop();
+    if (spoutRenderWindow && !spoutRenderWindow.isDestroyed()) {
+      const window = spoutRenderWindow;
+      spoutRenderWindow = null;
+      window.destroy();
+    }
+    await syncObsBrowserSourceServerState();
+    broadcastObsBrowserSourceStatus();
+    return status;
+  },
 }));
 ipcMain.handle('spout2-set-capture-bounds', createSenderGuardedHandler({
   channel: 'spout2-set-capture-bounds',
