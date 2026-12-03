@@ -57,7 +57,7 @@ const PlayerLyricsRail: React.FC<PlayerLyricsRailProps> = ({ lines, currentLineI
         <aside
             aria-label="歌词"
             data-testid="player-lyrics-rail"
-            className={`fixed right-0 top-0 z-[35] flex h-full w-[clamp(256px,22vw,340px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
+            className={`st-window fixed right-0 top-0 z-[35] flex h-full w-[clamp(256px,22vw,340px)] max-[900px]:hidden flex-col border-l ${isDaylight ? "border-black/[0.08] bg-zinc-50 text-zinc-900" : "border-white/[0.08] bg-[#0b0c0f] text-zinc-100"}`}
         >
             <header className={`flex h-[72px] shrink-0 items-center justify-between gap-3 border-b px-4 ${isDaylight ? "border-black/[0.08]" : "border-white/[0.07]"}`}>
                 <div className={`flex min-w-0 items-center rounded-xl p-1 ${isDaylight ? 'bg-black/[0.045]' : 'bg-white/[0.055]'}`} role="tablist" aria-label="右侧面板">
