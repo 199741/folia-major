@@ -30,9 +30,6 @@ const PLAYER_BOTTOM_BAR_OFFSET_STORAGE_KEY = 'player_bottom_bar_offset';
 const PLAYER_CONTROL_SLOT_PRIMARY_STORAGE_KEY = 'player_control_slot_primary';
 const PLAYER_CONTROL_SLOT_SECONDARY_STORAGE_KEY = 'player_control_slot_secondary';
 const PLAYER_CAPSULE_ISLAND_STORAGE_KEY = 'player_capsule_island';
-const LEGACY_DEFAULT_CAPSULE_ISLAND: readonly PlayerControlSlotActionId[] = [
-    'volume', 'like', 'add-to-playlist', 'shuffle', 'subtitles', 'mark-moment', 'lyric-style',
-];
 
 /** All platforms default to the right; explicit choices are kept and malformed values ignored. */
 const readTitlebarSide = (): 'left' | 'right' => {
@@ -74,13 +71,7 @@ const readStoredCapsuleIsland = (slots: readonly PlayerControlSlotActionId[]): P
         return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
     }
     try {
-        const saved = JSON.parse(raw);
-        // The old built-in arrangement put "like" in the hover island. Move that exact untouched
-        // default arrangement to the new bottom-bar slot without disturbing user-customized layouts.
-        if (Array.isArray(saved) && JSON.stringify(saved) === JSON.stringify(LEGACY_DEFAULT_CAPSULE_ISLAND)) {
-            return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
-        }
-        return normalizeCapsuleIsland(saved, slots);
+        return normalizeCapsuleIsland(JSON.parse(raw), slots);
     } catch {
         return normalizeCapsuleIsland(DEFAULT_CAPSULE_ISLAND, slots);
     }
