@@ -2,8 +2,8 @@
 
 // electron/spoutSenderController.cjs
 // Streams a dedicated visualizer window from Electron's compositor to the isolated Spout2
-// helper. Frames are cropped from the fixed render surface, resized to 1920x1080 and converted
-// from Electron's BGRA bitmap to the helper's tightly-packed RGBA stdin protocol.
+// helper. Frames are cropped from the fixed render surface, resized to 1920x1080 and streamed
+// as BGRA; the native helper performs the channel conversion before sending to Spout.
 
 const OUTPUT_WIDTH = 1920;
 const OUTPUT_HEIGHT = 1080;
@@ -106,8 +106,6 @@ function createSpoutSenderController({
         quality: 'good',
       });
       const bgra = cropped.toBitmap();
-      if (bgra.length < MAX_FRAME_BYTES) return;
-
       // Pass Electron's native BGRA bitmap directly to the helper. The native sender
       // converts channels in-place, avoiding a 2-million-pixel JavaScript loop at 60 FPS.
       if (bgra.length !== MAX_FRAME_BYTES) return;
