@@ -56,7 +56,7 @@ type TrackRowsProps = {
     currentSong: SongResult | null;
     onPlay: (song: SongResult, songs: SongResult[]) => void;
     onAdd?: (song: SongResult) => void;
-    onRemove?: (index: number) => void;
+    onRemove?: (index: number) => void | Promise<void>;
     onMove?: (from: number, to: number) => void;
     storageKey?: string;
     secondaryText?: (song: SongResult, index: number) => string;
@@ -78,6 +78,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
     if (!song) return null;
     const cover = coverOf(song);
     const active = currentSong?.id === song.id && currentSong?.name === song.name;
+    const [isRemoving, setIsRemoving] = useState(false);
     return (
         <div style={{ ...style, paddingBottom: 6 }} onDragOver={event => { if (draggingIndex !== null && draggingIndex !== undefined) { event.preventDefault(); onDragOver?.(index); } }} onDrop={event => { event.preventDefault(); onDrop?.(index); }} onTouchEnd={() => onDrop?.(index)}>
             <div className={`group flex h-[58px] min-w-0 items-center gap-2 rounded-xl px-2 transition-colors ${draggingIndex === index ? 'bg-sky-500/10 ring-1 ring-sky-400/30 opacity-70' : active ? 'bg-white/[0.09]' : 'hover:bg-white/[0.045]'}`}>
@@ -98,7 +99,7 @@ const TrackRow = ({ index, style, songs, currentSong, onPlay, onAdd, onRemove, o
                     <button type="button" aria-label="上移" title="上移" disabled={index === 0} onClick={() => onMove(index, index - 1)} className="grid h-7 w-7 place-items-center rounded-md text-white/30 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-15"><ArrowUp size={13} /></button>
                     <button type="button" aria-label="下移" title="下移" disabled={index === songs.length - 1} onClick={() => onMove(index, index + 1)} className="grid h-7 w-7 place-items-center rounded-md text-white/30 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-15"><ArrowDown size={13} /></button>
                 </span>}
-                {onRemove && <button type="button" aria-label="移除" title="移除" onClick={() => onRemove(index)} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 hover:bg-white/10 hover:text-white"><Trash2 size={15} /></button>}
+                {onRemove && <button type="button" aria-label={isRemoving ? "正在移除" : "移除"} title={isRemoving ? "正在同步收藏状态…" : "移除"} disabled={isRemoving} onClick={async () => { setIsRemoving(true); try { await onRemove(index); } finally { setIsRemoving(false); } }} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-white/35 transition-colors hover:bg-white/10 hover:text-white disabled:cursor-wait disabled:opacity-30"><Trash2 size={15} /></button>}
             </div>
         </div>
     );
@@ -385,7 +386,7 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                             currentSong={currentSong}
                             onPlay={onPlaySong}
                             onAdd={queueAdd}
-                            onRemove={index => {
+                            onRemove={async index => {
                                 const song = likedSongs[index];
                                 if (!song) return;
                                 const source = getPlaybackSourceRef(song);
@@ -393,18 +394,20 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
                                     ? (activeProvider === 'netease' ? '网易云音乐' : activeProvider === 'qq' ? 'QQ 音乐' : activeProvider)
                                     : 'Folia';
                                 if (!window.confirm(`确定从 ${sourceName}「我喜欢」中移除《${song.name}》吗？`)) return;
-                                if (!hasProviderAccount && favorite?.id) {
-                                    void setFoliaSongFavorite(song, false).catch(error => {
-                                        console.error('[PlayerPanel] Failed to remove Folia favorite:', error);
-                                        window.alert('移除收藏失败，请稍后重试');
-                                    });
-                                    return;
-                                }
-                                if (hasProviderAccount && source.kind === 'online' && source.providerId === activeProvider && omni.canLikeSong(song)) {
-                                    void omni.likeSong(song, false).catch(error => {
-                                        console.error('[PlayerPanel] Failed to remove provider favorite:', error);
-                                        window.alert('平台取消收藏失败，请检查网络或登录状态后重试');
-                                    });
+                                try {
+                                    if (!hasProviderAccount && favorite?.id) {
+                                        await setFoliaSongFavorite(song, false);
+                                        return;
+                                    }
+                                    if (hasProviderAccount && source.kind === 'online' && source.providerId === activeProvider && omni.canLikeSong(song)) {
+                                        await omni.likeSong(song, false);
+                                    }
+                                } catch (error) {
+                                    console.error('[PlayerPanel] Failed to remove liked song:', error);
+                                    window.alert(hasProviderAccount
+                                        ? '平台取消收藏失败，请检查网络或登录状态后重试'
+                                        : '移除收藏失败，请稍后重试');
+                                    throw error;
                                 }
                             }}
                             storageKey={`liked:${hasProviderAccount ? activeProvider : favorite?.id ?? "local"}`}
