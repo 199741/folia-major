@@ -176,6 +176,7 @@ const TrackRows: React.FC<TrackRowsProps> = ({ songs, currentSong, onPlay, onAdd
 const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult, queue: SongResult[]) => void }> = ({ localSongs, onPlay }) => {
     const { t } = useTranslation();
     const query = useSearchNavigationStore(state => state.searchQuery);
+    const submittedQuery = useSearchNavigationStore(state => state.submittedQuery);
     const results = useSearchNavigationStore(state => state.searchResults ?? EMPTY_SEARCH_RESULTS);
     const currentSong = usePlaybackStore(state => state.currentSong);
     const setQueue = usePlaybackStore(state => state.setPlayQueue);
@@ -216,8 +217,18 @@ const PanelSearch: React.FC<{ localSongs: LocalSong[]; onPlay: (song: SongResult
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                 <div className="mb-2 flex shrink-0 items-center justify-between text-[11px] text-white/40"><span>搜索结果{count !== null ? ` · ${count} 首` : results.length ? ` · ${results.length} 首` : ''}</span><button type="button" onClick={() => run()} title="重新搜索" className="p-1 hover:text-white"><RefreshCw size={13} /></button></div>
                 <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-                    {results.length ? <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} storageKey="search-results" /> : <div className="py-10 text-center text-xs text-white/35">{searching ? '正在搜索…' : error || '输入关键词开始搜索'}</div>}
-                    {hasMore && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white">{loadingMore ? '加载中…' : '加载更多'}</button>}
+                    {searching && results.length > 0 && <div className="mb-2 rounded-lg bg-white/[0.045] px-3 py-2 text-[11px] text-white/45">正在搜索「{submittedQuery || query}」，已保留当前结果</div>}
+                    {results.length > 0 ? (
+                        <TrackRows songs={results as SongResult[]} currentSong={currentSong} onPlay={onPlay} onAdd={song => setQueue(queue => [...queue, song])} storageKey="search-results" />
+                    ) : (
+                        <div className="flex min-h-[150px] flex-col items-center justify-center px-5 py-10 text-center">
+                            <Search size={22} className="mb-3 text-white/25" />
+                            <span className="text-xs font-medium text-white/65">{searching ? '正在搜索…' : error ? '搜索暂时无法完成' : submittedQuery ? '没有找到相关歌曲' : '搜索歌曲、歌手或专辑'}</span>
+                            <span className="mt-2 max-w-[240px] text-[11px] leading-relaxed text-white/35">{searching ? '正在向所选音乐来源请求结果' : error || (submittedQuery ? `没有找到与「${submittedQuery}」匹配的歌曲，试试更短的关键词` : '输入关键词后按 Enter 开始搜索')}</span>
+                            {!searching && error && submittedQuery && <button type="button" onClick={() => run()} className="mt-3 rounded-lg bg-white/[0.07] px-3 py-1.5 text-[11px] text-white/65 transition-colors hover:bg-white/[0.12]">重试搜索</button>}
+                        </div>
+                    )}
+                    {hasMore && results.length > 0 && <button type="button" disabled={loadingMore} onClick={onLoadMore} className="w-full py-3 text-xs text-white/45 hover:text-white disabled:opacity-40">{loadingMore ? '加载中…' : '加载更多'}</button>}
                 </div>
             </div>
         </div>
