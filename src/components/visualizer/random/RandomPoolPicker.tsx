@@ -27,7 +27,7 @@ const RandomPoolPicker: React.FC<RandomPoolPickerProps> = ({ anchorRef, open, on
     const gridRef = useRef<HTMLDivElement>(null);
 
     return (
-        <Popover anchorRef={anchorRef} open={open} onClose={onClose} detached aria-label={t('options.randomPool')} className="flex flex-col rounded-[14px] pb-1 pt-2">
+        <Popover anchorRef={anchorRef} open={open} onClose={onClose} aria-label={t('options.randomPool')} className="flex flex-col rounded-[14px] pb-1 pt-2">
             <div className="mb-1 flex min-h-7 shrink-0 items-center justify-between gap-3 pl-4 pr-3">
                 <span className="text-[13px] font-semibold leading-5 text-[color:var(--st-t2)]">{t('options.randomPool')}</span>
                 <span className="flex items-center gap-1.5">
