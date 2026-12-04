@@ -7,7 +7,7 @@ const Visualizer = React.lazy(() => import('./VisualizerVerticalLyricsEcho'));
 
 export default defineVisualizer({
     mode: 'vertical-lyrics-echo',
-    order: 96,
+    order: 126,
     labelKey: 'ui.visualizerVerticalLyricsEcho',
     labelFallback: '竖版·回响',
     previewSeed: 'vertical-lyrics-echo',

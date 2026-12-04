@@ -7,7 +7,7 @@ const VisualizerTici = React.lazy(() => import('./VisualizerTici'));
 
 export default defineVisualizer({
     mode: 'tici',
-    order: 95,
+    order: 125,
     labelKey: 'ui.visualizerTici',
     labelFallback: '题词',
     previewSeed: 'tici',
