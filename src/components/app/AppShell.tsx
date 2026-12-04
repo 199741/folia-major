@@ -226,7 +226,7 @@ const AppShell: React.FC<AppShellProps> = ({
             }}
         >
             {usesCustomWindowChrome && (
-                <div className="absolute top-0 left-0 right-0 z-[9999] h-8 pointer-events-none">
+                <div className="absolute top-0 left-0 right-0 z-[90] h-8 pointer-events-none">
                     {shouldRenderTitlebarBackdrop && (
                         <motion.div
                             initial={false}
