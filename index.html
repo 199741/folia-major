@@ -63,33 +63,21 @@
         animation: app-splash-in 420ms ease 180ms forwards;
       }
 
-      /* 四块色块拼成的 F（版型同 public/icon.svg，配色同 build/icon-color.svg）。
-         容器按 250:340 的比例定宽，色块用百分比定位，跟着视口缩放。
-         循环动画：色块从上到下一块接一块向右滑一格，整个 F 像履带一样往右爬；
-         容器同时匀速向左退同样的距离，所以 F 留在原地、色块一直单向滑动，不走回头路。 */
+      /* Folia signature: four brand-color blocks assemble into the F mark. */
       #app-splash .app-splash-blocks {
         position: relative;
         width: clamp(88px, 15vw, 150px);
         aspect-ratio: 250 / 340;
-        animation: app-splash-drift 2400ms linear infinite;
+        animation: app-splash-breathe 2800ms ease-in-out 1180ms infinite;
+        transform-origin: center;
       }
 
-      /* 每块两个动画：位移一圈 2400ms，颜色四圈换完一轮（每滑一次换一个颜色）。 */
       #app-splash .app-splash-blocks span {
         position: absolute;
         border-radius: clamp(4px, 0.6vw, 6px);
-        animation-duration: 2400ms, 9600ms;
-        animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
-        animation-iteration-count: infinite;
-      }
-
-      #app-splash .app-splash-blocks .is-top {
-        left: 40%;
-        top: 0;
-        width: 60%;
-        height: 24.71%;
-        background-color: #f7c918;
-        animation-name: app-splash-top-slide, app-splash-top-color;
+        opacity: 0;
+        animation: app-splash-piece-in 760ms cubic-bezier(0.18, 0.82, 0.24, 1) both;
+        will-change: transform, opacity;
       }
 
       #app-splash .app-splash-blocks .is-stem {
@@ -97,8 +85,19 @@
         top: 0;
         width: 35.2%;
         height: 45.88%;
+        background-color: #ffffff;
+        --splash-from: translate(-22px, -18px) rotate(-12deg) scale(0.82);
+        animation-delay: 0ms;
+      }
+
+      #app-splash .app-splash-blocks .is-top {
+        left: 40%;
+        top: 0;
+        width: 60%;
+        height: 24.71%;
         background-color: #e3342a;
-        animation-name: app-splash-stem-slide, app-splash-stem-color;
+        --splash-from: translate(24px, -22px) rotate(12deg) scale(0.82);
+        animation-delay: 110ms;
       }
 
       #app-splash .app-splash-blocks .is-middle {
@@ -106,8 +105,9 @@
         top: 49.41%;
         width: 80%;
         height: 23.53%;
-        background-color: #1f5bc6;
-        animation-name: app-splash-middle-slide, app-splash-middle-color;
+        background-color: #f7c918;
+        --splash-from: translate(-24px, 12px) rotate(-9deg) scale(0.82);
+        animation-delay: 220ms;
       }
 
       #app-splash .app-splash-blocks .is-foot {
@@ -115,8 +115,9 @@
         top: 76.47%;
         width: 35.2%;
         height: 23.53%;
-        background-color: #ffffff;
-        animation-name: app-splash-foot-slide, app-splash-foot-color;
+        background-color: #1f5bc6;
+        --splash-from: translate(18px, 24px) rotate(14deg) scale(0.82);
+        animation-delay: 330ms;
       }
 
       @keyframes app-splash-in {
@@ -125,175 +126,30 @@
         }
       }
 
-      /* 一圈里四块各向右滑 100/250 = 40% 的容器宽度，容器就向左退 40%，首尾相接。 */
-      @keyframes app-splash-drift {
-        from {
-          transform: translateX(20%);
-        }
-        to {
-          transform: translateX(-20%);
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-top-slide {
+      @keyframes app-splash-piece-in {
         0% {
-          transform: translateX(0);
+          opacity: 0;
+          transform: var(--splash-from);
         }
-        22%,
+        72% {
+          opacity: 1;
+          transform: translate(0, 0) rotate(2deg) scale(1.035);
+        }
         100% {
-          transform: translateX(66.67%);
+          opacity: 1;
+          transform: translate(0, 0) rotate(0) scale(1);
         }
       }
 
-      @keyframes app-splash-top-color {
-        0% {
-          background-color: #f7c918;
-        }
-        5.5% {
-          background-color: #1f5bc6;
-        }
-        25% {
-          background-color: #1f5bc6;
-        }
-        30.5% {
-          background-color: #ffffff;
+      @keyframes app-splash-breathe {
+        0%,
+        100% {
+          transform: scale(1);
+          filter: drop-shadow(0 0 0 rgba(255, 255, 255, 0));
         }
         50% {
-          background-color: #ffffff;
-        }
-        55.5% {
-          background-color: #e3342a;
-        }
-        75% {
-          background-color: #e3342a;
-        }
-        80.5%,
-        100% {
-          background-color: #f7c918;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-stem-slide {
-        0%,
-        25% {
-          transform: translateX(0);
-        }
-        47%,
-        100% {
-          transform: translateX(113.64%);
-        }
-      }
-
-      @keyframes app-splash-stem-color {
-        0%,
-        6.25% {
-          background-color: #e3342a;
-        }
-        11.75% {
-          background-color: #f7c918;
-        }
-        31.25% {
-          background-color: #f7c918;
-        }
-        36.75% {
-          background-color: #1f5bc6;
-        }
-        56.25% {
-          background-color: #1f5bc6;
-        }
-        61.75% {
-          background-color: #ffffff;
-        }
-        81.25% {
-          background-color: #ffffff;
-        }
-        86.75%,
-        100% {
-          background-color: #e3342a;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-middle-slide {
-        0%,
-        50% {
-          transform: translateX(0);
-        }
-        72%,
-        100% {
-          transform: translateX(50%);
-        }
-      }
-
-      @keyframes app-splash-middle-color {
-        0%,
-        12.5% {
-          background-color: #1f5bc6;
-        }
-        18% {
-          background-color: #ffffff;
-        }
-        37.5% {
-          background-color: #ffffff;
-        }
-        43% {
-          background-color: #e3342a;
-        }
-        62.5% {
-          background-color: #e3342a;
-        }
-        68% {
-          background-color: #f7c918;
-        }
-        87.5% {
-          background-color: #f7c918;
-        }
-        93%,
-        100% {
-          background-color: #1f5bc6;
-        }
-      }
-
-      /* 位移是色块自身宽度的百分比，都等于容器宽度的 40%。 */
-      @keyframes app-splash-foot-slide {
-        0%,
-        75% {
-          transform: translateX(0);
-        }
-        97%,
-        100% {
-          transform: translateX(113.64%);
-        }
-      }
-
-      @keyframes app-splash-foot-color {
-        0%,
-        18.75% {
-          background-color: #ffffff;
-        }
-        24.25% {
-          background-color: #e3342a;
-        }
-        43.75% {
-          background-color: #e3342a;
-        }
-        49.25% {
-          background-color: #f7c918;
-        }
-        68.75% {
-          background-color: #f7c918;
-        }
-        74.25% {
-          background-color: #1f5bc6;
-        }
-        93.75% {
-          background-color: #1f5bc6;
-        }
-        99.25%,
-        100% {
-          background-color: #ffffff;
+          transform: scale(1.018);
+          filter: drop-shadow(0 0 12px rgba(255, 255, 255, 0.08));
         }
       }
 
