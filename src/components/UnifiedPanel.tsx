@@ -253,6 +253,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     };
 
     return (
+        <>
         <PanelShell
             isOpen={isOpen}
             hasHandle={false}
@@ -333,6 +334,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
             open={isLocalLibraryManagementOpen}
             onClose={() => setIsLocalLibraryManagementOpen(false)}
         />
+        </>
     );
 };
 
