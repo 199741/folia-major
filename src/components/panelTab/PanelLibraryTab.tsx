@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Search, RefreshCw, Plus, Trash2, Music2, ListMusic, Folder, ChevronLeft, History, ArrowUp, ArrowDown, GripVertical } from 'lucide-react';
 import type { SongResult, LocalSong } from '../../types';
 import { getLocalSongs } from '../../services/db';
+import { LOCAL_MUSIC_UPDATED_EVENT } from '../../services/localMusicService';
 import { buildLocalQueue, LIST_ROW_COVER_SIZE } from '../../services/playbackAdapters';
 import { getProviderSongMetadata } from '../../services/onlineMusic/songMetadata';
 import { getSizedCoverUrl } from '../../utils/coverUrl';
@@ -342,10 +343,17 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     useEffect(() => {
         if (!isOpen || (page !== 'local' && page !== 'search')) return;
         let alive = true;
-        void getLocalSongs().then(songs => {
-            if (alive) setLocalSongs(songs);
-        });
-        return () => { alive = false; };
+        const refreshLocalSongs = () => {
+            void getLocalSongs().then(songs => {
+                if (alive) setLocalSongs(songs);
+            });
+        };
+        refreshLocalSongs();
+        window.addEventListener(LOCAL_MUSIC_UPDATED_EVENT, refreshLocalSongs);
+        return () => {
+            alive = false;
+            window.removeEventListener(LOCAL_MUSIC_UPDATED_EVENT, refreshLocalSongs);
+        };
     }, [isOpen, page]);
     useEffect(() => {
         if (isOpen) void refreshPlaylists();
