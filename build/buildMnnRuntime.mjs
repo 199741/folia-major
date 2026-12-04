@@ -63,7 +63,13 @@ const output = (command, args, options = {}) => {
 /** The pinned MNN tree under build/.mnn-src, fetched and patched once. */
 const mnnSource = async () => {
     const dir = path.join(ROOT, 'build', '.mnn-src', MNN_COMMIT);
-    if (!existsSync(path.join(dir, '.git'))) {
+    // A previous interrupted fetch can leave a .git directory without a valid HEAD.
+    // Do not treat that partial cache as a usable checkout: recreate it and fetch the
+    // pinned commit again. This keeps retries safe without touching the user's sources.
+    const hasGitMetadata = existsSync(path.join(dir, '.git'));
+    const hasValidHead = hasGitMetadata
+        && spawnSync('git', ['rev-parse', '--verify', 'HEAD'], { cwd: dir, stdio: 'ignore' }).status === 0;
+    if (!hasValidHead) {
         await rm(dir, { recursive: true, force: true });
         await mkdir(dir, { recursive: true });
         run('git', ['init', '--quiet'], { cwd: dir });
