@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import adapter, { baseRisk, baselineHints, baselineItems, baselineShrink, growthProblems, lintHints, lintItems, lintKey } from '../../../dev/coven/adapter.mjs';
+import adapter, { baseRisk, baselineHints, baselineItems, baselineShrink, growthProblems, lintHints, lintItems, lintKey } from '../../../dev/coven/adapter.mjs';\nimport { compareTypecheckDiagnostics, parseTypecheckDiagnostics } from '../../../dev/coven/typecheck.mjs';
 import config from '../../../dev/coven/config.json';
 import { blockedPackagesIn, missingPackageNotes, withoutPackages } from '../../../dev/coven/setupWorktree.mjs';
 import { validateAdapter } from '../../../packages/coven/src/adapter.mjs';
@@ -268,5 +268,31 @@ describe('folia worktree setup', () => {
         } finally {
             fs.rmSync(worktree, { recursive: true, force: true });
         }
+    });
+});
+
+
+describe('Coven baseline-aware TypeScript diagnostics', () => {
+    it('does not treat line movement as a new diagnostic', () => {
+        const base = parseTypecheckDiagnostics('src/example.ts(10,4): error TS2322: Type string is not assignable to number.\\n');
+        const head = parseTypecheckDiagnostics('src/example.ts(18,4): error TS2322: Type string is not assignable to number.\\n');
+        expect(compareTypecheckDiagnostics(base, head)).toMatchObject({ introduced: [], baselineCount: 1, currentCount: 1, resolved: 0 });
+    });
+
+    it('detects a new diagnostic and counts a fixed historical diagnostic', () => {
+        const base = parseTypecheckDiagnostics('src/old.ts(2,1): error TS2322: Old error.\\n');
+        const head = parseTypecheckDiagnostics('src/new.ts(4,1): error TS2345: New error.\\n');
+        expect(compareTypecheckDiagnostics(base, head)).toMatchObject({
+            introduced: [{ key: 'src/new.ts|TS2345|New error.', count: 1 }],
+            baselineCount: 1,
+            currentCount: 1,
+            resolved: 1,
+        });
+    });
+
+    it('keeps duplicate diagnostics as a multiset', () => {
+        const base = parseTypecheckDiagnostics('src/a.ts(1,1): error TS2322: Same.\\n');
+        const head = parseTypecheckDiagnostics('src/a.ts(1,1): error TS2322: Same.\\nsrc/a.ts(2,1): error TS2322: Same.\\n');
+        expect(compareTypecheckDiagnostics(base, head).introduced).toEqual([{ key: 'src/a.ts|TS2322|Same.', count: 1 }]);
     });
 });
