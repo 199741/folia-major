@@ -242,6 +242,7 @@ contextBridge.exposeInMainWorld('electron', {
     getVisualOutputWindows: () => ipcRenderer.invoke('visual-output-windows-list'),
     openVisualOutputWindow: (displayId) => ipcRenderer.invoke('visual-output-window-open', displayId),
     closeVisualOutputWindow: (id) => ipcRenderer.invoke('visual-output-window-close', id),
+    setVisualOutputWindowMode: (id, mode) => ipcRenderer.invoke('visual-output-window-set-mode', id, mode),
     getSpout2Status: () => ipcRenderer.invoke('spout2-get-status'),
     setSpout2Fps: (fps) => ipcRenderer.invoke('spout2-set-fps', fps),
     startSpout2: () => ipcRenderer.invoke('spout2-start'),

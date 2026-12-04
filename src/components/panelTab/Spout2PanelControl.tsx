@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { Check, ChevronDown, RadioTower } from 'lucide-react';
+import { VISUALIZER_REGISTRY } from '../visualizer/registry';
 
 type SpoutStatus = {
     enabled: boolean;
@@ -26,7 +27,7 @@ const Spout2PanelControl: React.FC = () => {
         primary: boolean; scaleFactor: number;
     }>>([]);
     const [selectedDisplayId, setSelectedDisplayId] = useState<number | null>(null);
-    const [outputWindows, setOutputWindows] = useState<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean }>>([]);
+    const [outputWindows, setOutputWindows] = useState<Array<{ id: string; displayId: number; displayIndex: number | null; displayLabel: string; visible: boolean; visualizerMode: string | null }>>([]);
     const [outputBusy, setOutputBusy] = useState(false);
     const settingsRef = useRef<HTMLDivElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
@@ -116,6 +117,14 @@ const Spout2PanelControl: React.FC = () => {
         finally { setOutputBusy(false); }
     };
 
+    const changeVisualOutputMode = async (id: string, mode: string) => {
+        if (!window.electron?.setVisualOutputWindowMode) return;
+        try {
+            setOutputWindows(await window.electron.setVisualOutputWindowMode(id, mode === '__follow_main__' ? null : mode));
+        } catch (error) {
+            setStatus(previous => previous ? { ...previous, error: error instanceof Error ? error.message : String(error) } : null);
+        }
+    };
     const closeVisualOutput = async (id: string) => {
         if (!window.electron?.closeVisualOutputWindow) return;
         try { await window.electron.closeVisualOutputWindow(id); await refreshOutputWindows(); } catch { /* next poll retries */ }
@@ -249,12 +258,23 @@ const Spout2PanelControl: React.FC = () => {
                                     {outputWindows.map(output => (
                                         <div key={output.id} className="flex items-center gap-2 rounded-lg border border-white/[0.07] bg-white/[0.035] px-2.5 py-2">
                                             <span className="min-w-0 flex-1 truncate text-[10px] text-white/75">屏幕 {output.displayIndex ?? "—"} · {output.displayLabel}</span>
+                                            <select
+                                                aria-label={"屏幕 " + (output.displayIndex ?? "—") + " 的视觉样式"}
+                                                value={output.visualizerMode ?? "__follow_main__"}
+                                                onChange={event => { void changeVisualOutputMode(output.id, event.target.value); }}
+                                                className="max-w-[118px] rounded-md border border-white/[0.10] bg-[#292c31] px-2 py-1 text-[10px] text-white/80 outline-none"
+                                            >
+                                                <option value="__follow_main__">跟随主界面</option>
+                                                {VISUALIZER_REGISTRY.map(entry => (
+                                                    <option key={entry.mode} value={entry.mode}>{entry.labelFallback}</option>
+                                                ))}
+                                            </select>
                                             <button type="button" onClick={() => { void closeVisualOutput(output.id); }} className="shrink-0 rounded-md px-2 py-1 text-[10px] text-white/55 hover:bg-white/[0.08] hover:text-white">关闭</button>
                                         </div>
                                     ))}
                                 </div>
                             )}
-                            <p className="mt-1.5 text-[9px] leading-relaxed text-white/35">独立窗口与主播放器同步播放；当前先沿用主界面视觉样式，独立样式选择随后接入。</p>
+                            <p className="mt-1.5 text-[9px] leading-relaxed text-white/35">每个窗口可独立选择视觉样式；歌曲、歌词与播放时钟保持同步。</p>
                         </section>
 
                         <div className="my-3 border-t border-white/[0.08]" />
