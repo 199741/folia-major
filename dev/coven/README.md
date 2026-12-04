@@ -36,7 +36,7 @@ harness 再按 `config.json` 的 `risk` 表往上调。
 
 | 种类 | 确定性 | 怎么判 |
 | --- | --- | --- |
-| `typecheck` | 是 | `node_modules/typescript/bin/tsc --noEmit` |
+| `typecheck` | 是 | 根项目与音源子项目都执行；与合并基点的 TypeScript 诊断做差分，只阻止新增错误，历史错误会明确计数 |
 | `unit` | 是 | `vitest run -c vitest.config.ts <target…>`；Node 25 自动加 `--no-experimental-webstorage` |
 | `dedicatus` | 是 | `dev/dedicatus/cli.mjs --json --base <合并基点> --all`：模块图检查，加上改过的文件的 ESLint（和 CI 的 lint job 一样）；没有新的 error 算过。不用写 `target`，旧契约里的 `graph`、`all` 跑的都是这一套 |
 | `baseline` | 是 | 在 dedicatus 之后跑：条目从 HEAD 的基线里消掉、Dedicatus 也查不出来；lint 条目的抑制降到 0。基线一条没少报 D806 |
