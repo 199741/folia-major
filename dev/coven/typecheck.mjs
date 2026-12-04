@@ -20,7 +20,7 @@ export function parseTypecheckDiagnostics(output) {
         const match = line.match(/^(.+?)(?:\(\d+,\d+\))?: error (TS\d+): (.*)$/);
         if (match) {
             const file = match[1].replace(/\\/g, '/');
-            const key = `${file}| ${match[2]}| ${match[3].trim()}`.replace('| ', '|');
+            const key = `${file}|${match[2]}|${match[3].trim()}`;
             counts.set(key, (counts.get(key) ?? 0) + 1);
         } else if (/\berror TS\d+\b/.test(line)) {
             unparsed.push(line.trim());
@@ -36,11 +36,10 @@ export function compareTypecheckDiagnostics(base, head) {
     for (const [key, count] of head.counts) {
         const previous = base.counts.get(key) ?? 0;
         if (count > previous) introduced.push({ key, count: count - previous });
-        if (previous > count) resolved += previous - count;
     }
     for (const [key, count] of base.counts) {
         const current = head.counts.get(key) ?? 0;
-        if (count > current) resolved += 0; // 已在上面的 head 遍历中统计，避免重复计算。
+        if (count > current) resolved += count - current;
     }
     return {
         introduced,
