@@ -111,6 +111,33 @@ describe('coven verify gates on a scratch repository', () => {
         expect(result.changed).toEqual(['M ledger.json', 'M src/a.ts']);
     });
 
+    it('lets deterministic checks run commands from a second worktree', () => {
+        const runAtAdapter = {
+            ...adapter,
+            checks: {
+                ...adapter.checks,
+                runAtProbe: {
+                    deterministic: true,
+                    run(ctx) {
+                        const result = ctx.runAt(ctx.worktree, process.execPath, ['-e', 'process.stdout.write(process.cwd())']);
+                        return { ok: result.ok && path.resolve(result.output.trim()) === ctx.worktree, summary: result.output.trim() };
+                    },
+                },
+            },
+        };
+        const result = verifyTask({ ...host(), adapter: runAtAdapter }, {
+            taskId: 'woo1-no1',
+            worktree: repo,
+            base: 'coven/woo1',
+            contract: {
+                ...contract,
+                criteria: [...contract.criteria, { id: 'c4', description: 'second worktree', verify: { kind: 'runAtProbe' }, passes: false }],
+            },
+            approved: { contract: { ...contract, criteria: [...contract.criteria, { id: 'c4', description: 'second worktree', verify: { kind: 'runAtProbe' }, passes: false }] } },
+        });
+        expect(result.checks.find(check => check.id === 'c4')).toMatchObject({ ok: true, summary: repo });
+    });
+
     it('stops at the gates and does not run workspace code past them', () => {
         write('src/app/registry.ts', 'touched\n');
         write('src/b.ts', 'new\n');
