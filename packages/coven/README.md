@@ -46,7 +46,7 @@
 | `itemKeyPattern` | 可选：维护者手写的认领首行里，条目 key 长什么样（不能带 g、y 标志）；不给就认反引号包着的第一个 token |
 | `baseRisk(item)` | 条目本身的基础风险级（R0–R4）；harness 再按 `risk` 表的路径往上调 |
 | `ledger` | 可选：“只减不增”的账本，`{ files, growth({ readBase, readHead, renameMap, newFiles }) }`。`files` 是相对文件路径。账本文件任何任务都能改，但 `growth` 报出的增长一律拦下（D841）；删掉账本文件也该报 |
-| `checks` | 验收种类：`{ <kind>: { deterministic, run?(ctx), validate?(verify), order?, runsApp? } }`。确定性的由 `coven verify` 跑；`runsApp` 的要 evaluator 真跑应用 |
+| `checks` | 验收种类：`{ <kind>: { deterministic, run?(ctx), validate?(verify), order?, runsApp? } }`。确定性的由 `coven verify` 跑；`runsApp` 的要 evaluator 真跑应用。`ctx.runAt(cwd, command, args, env?)` 可在另一个目录执行命令，仍使用和 `ctx.run` 相同的去令牌环境 |
 | `requiredKinds` | 可选：某种动作必须有的验收，例如 `{ refactor: ['baseline'] }`（D806） |
 | `worktree` | 可选：`flags` 是 `coven setup` 收的开关；`setup({ root, worktree, flags })` 准备工作 worktree；`inspect(worktree)` 返回要写进 verify 结果的提醒 |
 | `prompts` | `planner()`、`generator({ contract })`、`evaluator({ contract })` 各返回一组项目片段（字符串），填进 [`roles/`](roles/) 模板里的 `{{project.*}}`。planner 要 `itemsIntro`、`reading`、`escalateWhen`、`scopeNote`、`criteria`、`extraRules`，可选 `example`（输出格式的例子）；generator 要 `setup`、`steps`（列表）、`commitExample`、`forbidden`、`selfChecks`；evaluator 要 `reviewChecks`、`severity`，可选 `runApp`（怎么真跑应用）。加载适配层时就会用桩数据核对一遍 |
