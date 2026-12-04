@@ -482,7 +482,34 @@ const PanelLibraryTab: React.FC<Props> = ({ isOpen, page, currentSong, playQueue
     const queueAdd = (song: SongResult) => setQueue(queue => [...queue, song]);
     const header = (label: string, count?: number) => <div className="mb-2 flex items-center justify-between text-[11px] text-white/40"><span>{label}{count !== undefined ? ` · ${count} 首` : ''}</span>{page === 'queue' ? <button type="button" onClick={() => { if (playQueue.length > 0 && window.confirm(`确定清空全部 ${playQueue.length} 首队列歌曲吗？`)) onClearQueue(); }} disabled={playQueue.length === 0} className="text-white/40 transition-colors hover:text-red-300 disabled:cursor-not-allowed disabled:opacity-20">清空队列</button> : page === 'history' && records.length > 0 && historyScope ? <button type="button" onClick={() => { if (window.confirm('确定清空当前音源的播放历史吗？')) forgetPlays([historyScope], records.map(getPlaybackSongKey)); }} className="text-white/40 transition-colors hover:text-red-300">清空历史</button> : null}</div>;
     if (page === 'search') return <PanelSearch localSongs={localSongs} onPlay={onPlaySong} />;
-    if (page === 'local') return <div className="flex h-full min-h-0 flex-col">{header('本地音乐', localSongs.length)}<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{localSongResults.length ? <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="local-library" /> : <div className="flex h-full flex-col items-center justify-center px-5 text-center"><div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div><span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span><span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">导入操作将在首页本地音乐页继续</span><button type="button" onClick={onOpenLocalLibrary} className="mt-4 rounded-xl border border-white/10 bg-white/[0.07] px-4 py-2.5 text-[11px] font-medium text-white/80 transition-colors hover:bg-white/[0.12]">打开本地音乐管理</button></div>}</div></div>;
+    if (page === 'local') return (
+        <div className="flex h-full min-h-0 flex-col">
+            <div className="mb-2 flex shrink-0 items-center justify-between gap-2 text-[11px] text-white/40">
+                <span>本地音乐 · {localSongs.length} 首</span>
+                <button
+                    type="button"
+                    onClick={onOpenLocalLibrary}
+                    className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 text-[10px] font-medium text-white/65 transition-colors hover:border-white/20 hover:bg-white/[0.11] hover:text-white"
+                    aria-label="打开本地音乐管理"
+                    title="导入或管理本地音乐"
+                >
+                    <Plus size={13} />
+                    导入 / 管理
+                </button>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+                {localSongResults.length ? (
+                    <TrackRows songs={localSongResults} currentSong={currentSong} onPlay={onPlaySong} onAdd={queueAdd} storageKey="local-library" />
+                ) : (
+                    <div className="flex h-full flex-col items-center justify-center px-5 text-center">
+                        <div className="mb-4 grid h-14 w-14 place-items-center rounded-2xl border border-white/10 bg-white/[0.045] text-white/45"><Folder size={25} /></div>
+                        <span className="text-[13px] font-medium text-white/80">还没有导入本地音乐</span>
+                        <span className="mt-2 max-w-[230px] text-[11px] leading-relaxed text-white/35">使用上方「导入 / 管理」按钮添加音乐文件夹</span>
+                    </div>
+                )}
+            </div>
+        </div>
+    );
     if (page === 'liked') {
         const hasProviderAccount = Boolean(activeProvider && providerAccount?.status === 'authenticated');
         const allLocalLikedSongs = favoriteContent.playlist?.entries.map(entry => entry.song) ?? [];
