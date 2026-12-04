@@ -113,7 +113,8 @@ export function verifyTask(host, { taskId, worktree, base, contract, approved })
         }
         const result = checkOf(adapter.checks, kind).run({
             root, worktree, base, mergeBase, head, contract, criterion, changed, memo,
-            run: (command, args, env) => runCommand(worktree, command, args, env),\n            runAt: (cwd, command, args, env) => runCommand(cwd, command, args, env),
+            run: (command, args, env) => runCommand(worktree, command, args, env),
+            runAt: (cwd, command, args, env) => runCommand(cwd, command, args, env),
             readAt: (ref, file) => readAt(worktree, ref, file),
         });
         // 适配层的检查返回格式不对就按没过算，不要让后面的打印和 PR 正文出错
