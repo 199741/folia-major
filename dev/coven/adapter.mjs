@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { defineAdapter, isRelativePath } from '../../packages/coven/src/index.mjs';
+import { runTypecheckWithBaseline } from './typecheck.mjs';
 import { baselineGrowthWithTransfers, loadBaseline, parseBaseline, suppressionGrowth } from '../dedicatus/baseline.mjs';
 import { ESLINT_RULE_CODES, codeInfo } from '../dedicatus/codes.mjs';
 import { missingPackageNotes, setupWorktree } from './setupWorktree.mjs';
@@ -209,8 +210,7 @@ const checks = {
     typecheck: {
         deterministic: true,
         run(ctx) {
-            const run = ctx.run(process.execPath, ['node_modules/typescript/bin/tsc', '--noEmit']);
-            return { ok: run.ok, summary: run.ok ? `通过（${run.seconds} 秒）` : `失败：${tail(run.output, 20)}` };
+            return runTypecheckWithBaseline(ctx);
         },
     },
     unit: {
