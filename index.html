@@ -84,7 +84,7 @@
         letter-spacing: -0.075em;
         font-family: Inter, "Segoe UI", system-ui, sans-serif;
         user-select: none;
-        animation: app-splash-breathe 2800ms ease-in-out 1050ms infinite;
+        animation: app-splash-breathe 4400ms cubic-bezier(0.45, 0, 0.55, 1) 1050ms infinite;
         transform-origin: center;
       }
 
@@ -110,7 +110,7 @@
         padding-left: 0.28em;
         opacity: 0;
         animation: app-splash-status-in 500ms ease 760ms forwards,
-          app-splash-status-pulse 1800ms ease-in-out 1260ms infinite;
+          app-splash-status-pulse 3600ms cubic-bezier(0.45, 0, 0.55, 1) 1260ms infinite;
       }
 
       @keyframes app-splash-in {
@@ -158,12 +158,12 @@
       @keyframes app-splash-breathe {
         0%,
         100% {
-          transform: translateY(0) scale(1);
-          filter: drop-shadow(0 0 0 rgba(155, 92, 255, 0));
+          transform: translate3d(0, 0, 0) scale(1);
+          filter: drop-shadow(0 0 8px rgba(155, 92, 255, 0.06));
         }
         50% {
-          transform: translateY(-4px) scale(1.035);
-          filter: drop-shadow(0 0 22px rgba(155, 92, 255, 0.2));
+          transform: translate3d(0, -2px, 0) scale(1.018);
+          filter: drop-shadow(0 0 16px rgba(155, 92, 255, 0.14));
         }
       }
 
