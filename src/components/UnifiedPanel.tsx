@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { Album, Artist, SongResult, Theme, PlayerState, ReplayGainMode, ThemeMode, VisualizerMode } from '../types';
 import type { LibraryAccountController } from '../library/core/account/account.contract';
 import PanelLibraryTab from './panelTab/PanelLibraryTab';
+import LocalLibraryManagementDialog from './panelTab/LocalLibraryManagementDialog';
 import { usePlaybackStore } from '../stores/usePlaybackStore';
-import { useSearchNavigationStore } from '../stores/useSearchNavigationStore';
 import PanelShell from './panelTab/shell/PanelShell';
 import SongActions from './panelTab/shell/SongActions';
 import SongCredits from './panelTab/shell/SongCredits';
@@ -142,6 +142,7 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
     const { t } = useTranslation();
     // Read here and not handed down from App.tsx: a change of tab renders the panel, not the app.
     const currentTab = useAppViewStore(state => state.panelTab);
+    const [isLocalLibraryManagementOpen, setIsLocalLibraryManagementOpen] = React.useState(false);
     // The player library is a fixed workspace panel; navigation actions may leave the player,
     // but nothing inside this panel should collapse it via the old floating toggle control.
     const onToggle = () => {};
@@ -323,14 +324,15 @@ const UnifiedPanel: React.FC<UnifiedPanelProps> = ({
                             usePlaybackStore.getState().setPlayQueue(nextQueue);
                         }}
                         onClearQueue={() => usePlaybackStore.getState().setPlayQueue([])}
-                        onOpenLocalLibrary={() => {
-                            useSearchNavigationStore.getState().setHomeViewTab('local');
-                            handleNavigateHome();
-                        }}
+                        onOpenLocalLibrary={() => setIsLocalLibraryManagementOpen(true)}
                     />
                 </div>
             </div>
         </PanelShell>
+        <LocalLibraryManagementDialog
+            open={isLocalLibraryManagementOpen}
+            onClose={() => setIsLocalLibraryManagementOpen(false)}
+        />
     );
 };
 
