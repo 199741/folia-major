@@ -297,7 +297,7 @@ describe('Coven baseline-aware TypeScript diagnostics', () => {
         const head = parseTypecheckDiagnostics('src/a.ts(1,1): error TS2322: Same.\nsrc/a.ts(2,1): error TS2322: Same.\n');
         expect(compareTypecheckDiagnostics(base, head).introduced).toEqual([{ key: 'src/a.ts|TS2322|Same.', count: 1 }]);
     });
- 
+
     const makeContext = (baseOutput: string, headOutput: string) => {
         const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'coven-typecheck-'));
         const git = (...args: string[]) => {
