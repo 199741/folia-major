@@ -150,7 +150,7 @@ export interface DualTheme {
 
 export type ThemeMode = 'default' | 'ai' | 'custom';
 
-export type BuiltinVisualizerMode = 'classic' | 'cadenza' | 'partita' | 'fume' | 'monet' | 'tici';
+export type BuiltinVisualizerMode = 'classic' | 'cadenza' | 'partita' | 'fume' | 'monet' | 'tici' | 'vertical-lyrics-echo';
 export type VisualizerMode = BuiltinVisualizerMode | (string & {});
 export type VisualizerFrameRate = 'off' | 120 | 90 | 60;
 
@@ -485,6 +485,15 @@ export interface NowPlayingLyricPayload {
   lrc: string | null;
   translatedLyric: string | null;
   karaokeLyric: string | null;
+}
+
+export interface VerticalLyricsEchoTuning {
+  /** Horizontal displacement of the translucent echo, in CSS pixels. */
+  ghostOffset: number;
+  /** Opacity of the echo copy. */
+  ghostOpacity: number;
+  /** Blur radius of the echo copy, in CSS pixels. */
+  ghostBlur: number;
 }
 
 export interface ClassicTuning {

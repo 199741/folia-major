@@ -13,6 +13,7 @@ import type {
     TemperaTuning,
     TiltTuning,
     TiciTuning,
+    VerticalLyricsEchoTuning,
     VisualizerMode,
 } from '../../types';
 import type { VisualizerSharedProps } from './definition';
@@ -38,6 +39,7 @@ export interface VisualizerTuningMap {
     tempera: TemperaTuning;
     lumiere: LumiereTuning;
     tici: TiciTuning;
+    'vertical-lyrics-echo': VerticalLyricsEchoTuning;
 }
 
 export type VisualizerTuningBundle = Partial<VisualizerTuningMap>;

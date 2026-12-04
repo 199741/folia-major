@@ -32,6 +32,7 @@ export const BUILTIN_VISUALIZER_MODES = [
     'tempera',
     'tilt',
     'tici',
+    'vertical-lyrics-echo',
 ] as const;
 
 export const BUILTIN_VISUALIZER_BACKGROUND_MODES = [

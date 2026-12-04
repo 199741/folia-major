@@ -35,6 +35,8 @@ describe('visualizer registry', () => {
             'pendolo',
             'cappella',
             'diorama',
+            'tici',
+            'vertical-lyrics-echo',
             'still',
         ]);
     });
