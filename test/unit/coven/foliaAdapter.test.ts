@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import adapter, { baseRisk, baselineHints, baselineItems, baselineShrink, growthProblems, lintHints, lintItems, lintKey } from '../../../dev/coven/adapter.mjs';
+import { compareTypecheckDiagnostics, parseTypecheckDiagnostics, runTypecheckWithBaseline } from '../../../dev/coven/typecheck.mjs';
 import config from '../../../dev/coven/config.json';
 import { blockedPackagesIn, missingPackageNotes, withoutPackages } from '../../../dev/coven/setupWorktree.mjs';
 import { validateAdapter } from '../../../packages/coven/src/adapter.mjs';
@@ -267,6 +269,89 @@ describe('folia worktree setup', () => {
             expect(missingPackageNotes(worktree)).toEqual([]);
         } finally {
             fs.rmSync(worktree, { recursive: true, force: true });
+        }
+    });
+});
+
+
+describe('Coven baseline-aware TypeScript diagnostics', () => {
+    it('does not treat line movement as a new diagnostic', () => {
+        const base = parseTypecheckDiagnostics('src/example.ts(10,4): error TS2322: Type string is not assignable to number.\n');
+        const head = parseTypecheckDiagnostics('src/example.ts(18,4): error TS2322: Type string is not assignable to number.\n');
+        expect(compareTypecheckDiagnostics(base, head)).toMatchObject({ introduced: [], baselineCount: 1, currentCount: 1, resolved: 0 });
+    });
+
+    it('detects a new diagnostic and counts a fixed historical diagnostic', () => {
+        const base = parseTypecheckDiagnostics('src/old.ts(2,1): error TS2322: Old error.\n');
+        const head = parseTypecheckDiagnostics('src/new.ts(4,1): error TS2345: New error.\n');
+        expect(compareTypecheckDiagnostics(base, head)).toMatchObject({
+            introduced: [{ key: 'src/new.ts|TS2345|New error.', count: 1 }],
+            baselineCount: 1,
+            currentCount: 1,
+            resolved: 1,
+        });
+    });
+
+    it('keeps duplicate diagnostics as a multiset', () => {
+        const base = parseTypecheckDiagnostics('src/a.ts(1,1): error TS2322: Same.\n');
+        const head = parseTypecheckDiagnostics('src/a.ts(1,1): error TS2322: Same.\nsrc/a.ts(2,1): error TS2322: Same.\n');
+        expect(compareTypecheckDiagnostics(base, head).introduced).toEqual([{ key: 'src/a.ts|TS2322|Same.', count: 1 }]);
+    });
+
+    const makeContext = (baseOutput: string, headOutput: string) => {
+        const worktree = fs.mkdtempSync(path.join(os.tmpdir(), 'coven-typecheck-'));
+        const git = (...args: string[]) => {
+            const result = spawnSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: worktree, encoding: 'utf8' });
+            if (result.status !== 0) throw new Error(result.stderr);
+            return result.stdout.trim();
+        };
+        git('init', '-q', '-b', 'main');
+        fs.writeFileSync(path.join(worktree, 'tracked.txt'), 'base');
+        git('add', '-A');
+        git('commit', '-q', '-m', 'base');
+        const mergeBase = git('rev-parse', 'HEAD');
+        git('switch', '-q', '-c', 'feature');
+        fs.writeFileSync(path.join(worktree, 'tracked.txt'), 'head');
+        git('add', '-A');
+        git('commit', '-q', '-m', 'head');
+        fs.mkdirSync(path.join(worktree, 'node_modules'));
+        const run = (command: string, args: string[]) => {
+            const result = spawnSync(command, args, { cwd: worktree, encoding: 'utf8' });
+            return { ok: result.status === 0, status: result.status, seconds: 0, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+        };
+        const runAt = (cwd: string, _command: string, args: string[]) => {
+            const isHead = path.resolve(cwd) === worktree;
+            const output = args[0].includes('typescript/bin/tsc') ? (isHead ? headOutput : baseOutput) : '';
+            return { ok: output.length === 0, status: output.length === 0 ? 0 : 2, seconds: 0, output };
+        };
+        return { worktree, git, ctx: { worktree, mergeBase, run, runAt } };
+    };
+
+    it('compares the task worktree with the merge-base worktree and cleans up afterward', () => {
+        const diagnostic = 'src/old.ts(2,1): error TS2322: Historical error.\n';
+        const fixture = makeContext(diagnostic, 'src/old.ts(12,1): error TS2322: Historical error.\n');
+        try {
+            expect(runTypecheckWithBaseline(fixture.ctx)).toMatchObject({
+                ok: true,
+                summary: expect.stringContaining('没有新增 TypeScript 错误（基线 1 条，当前 1 条'),
+            });
+            expect(fixture.git('worktree', 'list', '--porcelain').split('\n').filter(line => line.startsWith('worktree '))).toHaveLength(1);
+        } finally {
+            fs.rmSync(fixture.worktree, { recursive: true, force: true });
+        }
+    });
+
+    it('fails when the current worktree adds a TypeScript diagnostic', () => {
+        const base = 'src/old.ts(2,1): error TS2322: Historical error.\n';
+        const head = `${base}src/new.ts(4,1): error TS2345: New error.\n`;
+        const fixture = makeContext(base, head);
+        try {
+            expect(runTypecheckWithBaseline(fixture.ctx)).toMatchObject({
+                ok: false,
+                summary: expect.stringContaining('发现新增 TypeScript 错误 1 条'),
+            });
+        } finally {
+            fs.rmSync(fixture.worktree, { recursive: true, force: true });
         }
     });
 });

@@ -16,6 +16,7 @@ import { ACTIONS, isRelativePath } from './contract.mjs';
  *   root: string, worktree: string, base: string, mergeBase: string, head: string,
  *   contract: any, criterion: any, changed: Array<{ status: string, path: string, oldPath?: string }>,
  *   run: (command: string, args: string[], env?: Record<string, string>) => { ok: boolean, status: number|null, seconds: number, output: string },
+ *   runAt: (cwd: string, command: string, args: string[], env?: Record<string, string>) => { ok: boolean, status: number|null, seconds: number, output: string },
  *   readAt: (ref: string, file: string) => string|null,
  *   memo: <T>(key: string, compute: () => T) => T,
  * }} CheckContext
