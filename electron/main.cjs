@@ -2700,10 +2700,10 @@ const MOD_SYSTEM_ENABLED_SETTING_KEY = 'MOD_SYSTEM_ENABLED';
 const DEFAULT_STAGE_API_PORT = 32107;
 const DEFAULT_OBS_BROWSER_SOURCE_PORT = 32108;
 const DEFAULT_LYRIC_API_PORT = 32109;
-const FOLIA_RELEASES_URL = 'https://github.com/chthollyphile/folia-major/releases';
-const FOLIA_GITHUB_REPOSITORY = {
-  owner: 'chthollyphile',
-  repo: 'folia-major',
+const VJX_RELEASES_URL = 'https://github.com/199741/VJX/releases';
+const VJX_GITHUB_REPOSITORY = {
+  owner: '199741',
+  repo: 'VJX',
 };
 const WINDOWS_APP_USER_MODEL_ID = 'top.izuna.foliamajor';
 const REMOTE_CONTROL_WINDOW_TITLE = 'VJX Remote';
@@ -4103,7 +4103,7 @@ const updateState = {
   status: 'idle',
   currentVersion: normalizeVersion(app.getVersion()),
   availableVersion: null,
-  updateUrl: FOLIA_RELEASES_URL,
+  updateUrl: VJX_RELEASES_URL,
   error: null,
   lastCheckedAt: null,
   downloadProgress: null,
@@ -4198,7 +4198,7 @@ function setupAutoUpdater() {
     setUpdateState({
       status: 'available',
       availableVersion: version || null,
-      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, version, FOLIA_RELEASES_URL),
+      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, version, VJX_RELEASES_URL),
       error: null,
       lastCheckedAt: Date.now(),
       downloadProgress: null,
@@ -4211,7 +4211,7 @@ function setupAutoUpdater() {
     setUpdateState({
       status: 'latest',
       availableVersion: null,
-      updateUrl: FOLIA_RELEASES_URL,
+      updateUrl: VJX_RELEASES_URL,
       error: null,
       lastCheckedAt: Date.now(),
       downloadProgress: null,
@@ -4280,7 +4280,7 @@ function configureAutoUpdaterChannel(updater) {
   updater.channel = releaseChannel.updaterChannel;
   updater.allowPrerelease = releaseChannel.allowPrerelease;
 
-  const providerConfig = getUpdateProviderConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY);
+  const providerConfig = getUpdateProviderConfig(releaseChannel, VJX_GITHUB_REPOSITORY);
   if (providerConfig) {
     updater.setFeedURL(providerConfig);
   }
@@ -4358,7 +4358,7 @@ async function checkForUpdates({ manual = false } = {}) {
     setUpdateState({
       status: 'available',
       availableVersion,
-      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, availableVersion, FOLIA_RELEASES_URL),
+      updateUrl: getReleaseUrl(getCurrentReleaseChannel().id, availableVersion, VJX_RELEASES_URL),
       error: null,
       lastCheckedAt: Date.now(),
       downloadProgress: null,
@@ -4425,7 +4425,7 @@ async function readUpdateMetadataText(url, signal) {
 // cannot be read. `githubError` says the updater has just failed to read GitHub, which is not tried again.
 async function checkForManualUpdateAvailability({ githubError = null } = {}) {
   const releaseChannel = getCurrentReleaseChannel();
-  const discovery = getUpdateDiscoveryConfig(releaseChannel, FOLIA_GITHUB_REPOSITORY);
+  const discovery = getUpdateDiscoveryConfig(releaseChannel, VJX_GITHUB_REPOSITORY);
   if (!discovery) {
     setUpdateState({ status: 'unsupported', error: null, availableVersion: null, downloadProgress: null });
     return getUpdateStatus();
@@ -4455,8 +4455,8 @@ async function checkForManualUpdateAvailability({ githubError = null } = {}) {
     status: hasUpdate ? 'available' : 'latest',
     availableVersion: hasUpdate ? found.version : null,
     updateUrl: hasUpdate
-      ? getReleaseUrl(releaseChannel.id, found.version, FOLIA_RELEASES_URL)
-      : FOLIA_RELEASES_URL,
+      ? getReleaseUrl(releaseChannel.id, found.version, VJX_RELEASES_URL)
+      : VJX_RELEASES_URL,
     error: null,
     lastCheckedAt: Date.now(),
     downloadProgress: null,
@@ -4481,8 +4481,8 @@ function markUpdateSeen(version) {
 async function openUpdateReleasePage(version) {
   const normalizedVersion = normalizeVersion(version || updateState.availableVersion);
   const url = normalizedVersion
-    ? getReleaseUrl(getCurrentReleaseChannel().id, normalizedVersion, FOLIA_RELEASES_URL)
-    : updateState.updateUrl || FOLIA_RELEASES_URL;
+    ? getReleaseUrl(getCurrentReleaseChannel().id, normalizedVersion, VJX_RELEASES_URL)
+    : updateState.updateUrl || VJX_RELEASES_URL;
 
   await shell.openExternal(url);
   return true;
@@ -7056,7 +7056,7 @@ ipcMain.handle('save-settings', firstParty('save-settings', (event, key, value) 
     setUpdateState({
       status: getUpdateCheckEnabled() && isUpdateCheckSupported() ? 'idle' : 'unsupported',
       availableVersion: null,
-      updateUrl: FOLIA_RELEASES_URL,
+      updateUrl: VJX_RELEASES_URL,
       error: null,
       downloadProgress: null,
       checkedVia: null,
