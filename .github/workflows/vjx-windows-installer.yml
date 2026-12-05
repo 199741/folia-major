@@ -1,0 +1,68 @@
+name: VJX Windows installer (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vjx-windows-installer
+  cancel-in-progress: false
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout VJX 0.8.3 source
+        uses: actions/checkout@v4
+        with:
+          ref: feature/vjx-auto-update
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Fetch build assets
+        run: |
+          npm run build:ffmpeg
+          npm run models:fetch
+          npm run steam-audio:fetch
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Build VJX Windows installer
+        run: npm run build:electron
+
+      - name: Verify installer output
+        shell: pwsh
+        run: |
+          $installer = "release/VJX-Setup-0.8.3.exe"
+          if (!(Test-Path $installer)) {
+            throw "Expected installer was not created: $installer"
+          }
+          Get-Item $installer | Format-List Name, Length, LastWriteTime
+          Get-FileHash $installer -Algorithm SHA256
+
+      - name: Upload installer for acceptance
+        uses: actions/upload-artifact@v4
+        with:
+          name: VJX-0.8.3-Windows-x64-Installer
+          path: |
+            release/VJX-Setup-0.8.3.exe
+            release/VJX-Setup-0.8.3.exe.blockmap
+            release/latest.yml
+          if-no-files-found: error
+          retention-days: 30
