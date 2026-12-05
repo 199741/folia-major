@@ -62,6 +62,17 @@ LangString foliaInstallerInsideInstDir 1066 "Trình cài đặt đang nằm tron
   nsExec::Exec /TIMEOUT=60000 '"$SYSDIR\icacls.exe" "$INSTDIR\." /grant *S-1-15-2-1:(OI)(CI)(RX) *S-1-15-2-2:(OI)(CI)(RX)'
   Pop $0
   Pop $0
+
+  ; VJX: keep full rounded VJX artwork on shell shortcuts
+  ; The executable itself uses the transparent purple X for the running taskbar icon.
+  ; Keep the existing desktop and Start Menu shortcuts on the full rounded VJX icon.
+  IfFileExists "$INSTDIR\resources\vjx-desktop-icon.ico" 0 vjx_skip_full_shortcut_icon
+  IfFileExists "$newDesktopLink" 0 vjx_skip_desktop_vjx_icon
+  CreateShortCut "$newDesktopLink" "$appExe" "" "$INSTDIR\resources\vjx-desktop-icon.ico" 0 "" "" "${APP_DESCRIPTION}"
+  vjx_skip_desktop_vjx_icon:
+  IfFileExists "$newStartMenuLink" 0 vjx_skip_full_shortcut_icon
+  CreateShortCut "$newStartMenuLink" "$appExe" "" "$INSTDIR\resources\vjx-desktop-icon.ico" 0 "" "" "${APP_DESCRIPTION}"
+  vjx_skip_full_shortcut_icon:
 !macroend
 
 !macro customUnInstall

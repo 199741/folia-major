@@ -39,12 +39,8 @@ export default function AppNavigationSidebar({
             data-testid="app-navigation-sidebar"
             className={`${currentView === 'player' ? 'hidden' : 'fixed left-3 top-10 bottom-3 z-[80] flex w-[68px] flex-col items-center rounded-2xl border backdrop-blur-2xl transition-colors duration-300'} ${surface}`}
         >
-            <div
-                className={`mt-3 flex h-10 w-10 items-center justify-center rounded-xl ${isDaylight ? 'bg-violet-600 text-white' : 'bg-violet-500/20 text-violet-200'}`}
-                aria-label="Folia"
-                title="Folia"
-            >
-                <span className="text-lg font-semibold tracking-tight">F</span>
+            <div className="mt-3 flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl" aria-label="VJX" title="VJX">
+                <img src="/vjx-app-icon.png" alt="" className="h-full w-full object-cover" />
             </div>
 
             <div className={`mx-3 my-4 h-px w-8 ${isDaylight ? 'bg-black/10' : 'bg-white/10'}`} />

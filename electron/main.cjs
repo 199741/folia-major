@@ -2202,11 +2202,11 @@ const mainLocale = {
     dialogImportMessage: '不能直接导入系统目录或常用用户目录。\n请选择一个专门存放音乐的文件夹。',
     dialogChooseOther: '选择其他文件夹',
     dialogCancel: '取消',
-    crashTitle: 'Folia 遇到了问题',
+    crashTitle: 'VJX 遇到了问题',
     crashMessage: '程序发生了一次崩溃，日志已保存。把它发给开发者能帮助定位问题。',
-    crashBlockedStartMessage: '页面进程刚启动就被结束了，通常是安全软件拦下了 Folia。',
-    crashBlockedStartDetail: '卡巴斯基不认识 Folia.exe 时，会把它放进受限制的组，由「系统监控」拦下页面进程。\n\n办法：在卡巴斯基的「受信任的应用程序」里添加 Folia.exe，并勾选「不监控应用程序活动」。只把信任组改成「受信任」不管用。其他安全软件请把 Folia.exe 加进信任名单或排除项。\n\n改完后退出 Folia 再重新打开。日志已保存在下面的位置，还是不行请把它发给开发者。',
-    crashQuit: '退出 Folia',
+    crashBlockedStartMessage: '页面进程刚启动就被结束了，通常是安全软件拦下了 VJX。',
+    crashBlockedStartDetail: '卡巴斯基不认识 VJX.exe 时，会把它放进受限制的组，由「系统监控」拦下页面进程。\n\n办法：在卡巴斯基的「受信任的应用程序」里添加 VJX.exe，并勾选「不监控应用程序活动」。只把信任组改成「受信任」不管用。其他安全软件请把 VJX.exe 加进信任名单或排除项。\n\n改完后退出 VJX 再重新打开。日志已保存在下面的位置，还是不行请把它发给开发者。',
+    crashQuit: '退出 VJX',
     crashOpenFolder: '打开日志所在文件夹',
     crashClose: '关闭',
   },
@@ -2240,11 +2240,11 @@ const mainLocale = {
     dialogImportMessage: '不能直接匯入系統目錄或常用使用者目錄。\n請選擇一個專門存放音樂的資料夾。',
     dialogChooseOther: '選擇其他資料夾',
     dialogCancel: '取消',
-    crashTitle: 'Folia 遇到了問題',
+    crashTitle: 'VJX 遇到了問題',
     crashMessage: '程式發生了一次崩潰，日誌已儲存。把它發給開發者能幫助定位問題。',
-    crashBlockedStartMessage: '頁面程序剛啟動就被結束了，通常是安全軟體攔下了 Folia。',
-    crashBlockedStartDetail: '卡巴斯基不認識 Folia.exe 時，會把它放進受限制的組，由「系統監控」攔下頁面程序。\n\n辦法：在卡巴斯基的「受信任的應用程式」裡新增 Folia.exe，並勾選「不監控應用程式活動」。只把信任組改成「受信任」不管用。其他安全軟體請把 Folia.exe 加進信任名單或排除項。\n\n改完後退出 Folia 再重新開啟。日誌已儲存在下面的位置，還是不行請把它發給開發者。',
-    crashQuit: '退出 Folia',
+    crashBlockedStartMessage: '頁面程序剛啟動就被結束了，通常是安全軟體攔下了 VJX。',
+    crashBlockedStartDetail: '卡巴斯基不認識 VJX.exe 時，會把它放進受限制的組，由「系統監控」攔下頁面程序。\n\n辦法：在卡巴斯基的「受信任的應用程式」裡新增 VJX.exe，並勾選「不監控應用程式活動」。只把信任組改成「受信任」不管用。其他安全軟體請把 VJX.exe 加進信任名單或排除項。\n\n改完後退出 VJX 再重新開啟。日誌已儲存在下面的位置，還是不行請把它發給開發者。',
+    crashQuit: '退出 VJX',
     crashOpenFolder: '開啟日誌所在資料夾',
     crashClose: '關閉',
   },
@@ -2278,11 +2278,11 @@ const mainLocale = {
     dialogImportMessage: 'Cannot directly import system or common user directories.\nPlease choose a dedicated music folder.',
     dialogChooseOther: 'Choose Another Folder',
     dialogCancel: 'Cancel',
-    crashTitle: 'Folia ran into a problem',
+    crashTitle: 'VJX ran into a problem',
     crashMessage: 'The app crashed and a log has been saved. Sending it to the developer helps track the problem down.',
     crashBlockedStartMessage: 'The page process was ended as soon as it started. Security software is usually what blocks it.',
-    crashBlockedStartDetail: 'When Kaspersky does not recognize Folia.exe, it puts it in a restricted group and its System Watcher stops the page process.\n\nWhat helps: in Kaspersky, add Folia.exe to "Trusted applications" and tick "Do not monitor application activity". Moving it to the Trusted group alone does not help. In other security software, add Folia.exe to the trusted list or the exclusions.\n\nThen quit Folia and open it again. A log has been saved at the path below; if this keeps happening, send it to the developer.',
-    crashQuit: 'Quit Folia',
+    crashBlockedStartDetail: 'When Kaspersky does not recognize VJX.exe, it puts it in a restricted group and its System Watcher stops the page process.\n\nWhat helps: in Kaspersky, add VJX.exe to "Trusted applications" and tick "Do not monitor application activity". Moving it to the Trusted group alone does not help. In other security software, add VJX.exe to the trusted list or the exclusions.\n\nThen quit VJX and open it again. A log has been saved at the path below; if this keeps happening, send it to the developer.',
+    crashQuit: 'Quit VJX',
     crashOpenFolder: 'Open Log Folder',
     crashClose: 'Close',
   },
@@ -2316,11 +2316,11 @@ const mainLocale = {
     dialogImportMessage: 'Folder sistem atau folder pengguna umum tidak dapat diimpor langsung.\nPilih folder khusus untuk menyimpan musik.',
     dialogChooseOther: 'Pilih Folder Lain',
     dialogCancel: 'Batal',
-    crashTitle: 'Folia mengalami masalah',
+    crashTitle: 'VJX mengalami masalah',
     crashMessage: 'Aplikasi mengalami crash dan log telah disimpan. Mengirimkannya ke pengembang membantu menemukan masalahnya.',
-    crashBlockedStartMessage: 'Proses halaman dihentikan begitu dimulai, biasanya karena perangkat lunak keamanan memblokir Folia.',
-    crashBlockedStartDetail: 'Jika Kaspersky tidak mengenali Folia.exe, aplikasi ini dimasukkan ke grup terbatas dan System Watcher menghentikan proses halaman.\n\nSolusinya: di Kaspersky, tambahkan Folia.exe ke "Aplikasi tepercaya" dan centang "Jangan pantau aktivitas aplikasi". Hanya memindahkannya ke grup Tepercaya tidak membantu. Di perangkat lunak keamanan lain, tambahkan Folia.exe ke daftar tepercaya atau pengecualian.\n\nSetelah itu keluar dari Folia dan buka lagi. Log telah disimpan di lokasi di bawah ini; jika masih terjadi, kirimkan ke pengembang.',
-    crashQuit: 'Keluar dari Folia',
+    crashBlockedStartMessage: 'Proses halaman dihentikan begitu dimulai, biasanya karena perangkat lunak keamanan memblokir VJX.',
+    crashBlockedStartDetail: 'Jika Kaspersky tidak mengenali VJX.exe, aplikasi ini dimasukkan ke grup terbatas dan System Watcher menghentikan proses halaman.\n\nSolusinya: di Kaspersky, tambahkan VJX.exe ke "Aplikasi tepercaya" dan centang "Jangan pantau aktivitas aplikasi". Hanya memindahkannya ke grup Tepercaya tidak membantu. Di perangkat lunak keamanan lain, tambahkan VJX.exe ke daftar tepercaya atau pengecualian.\n\nSetelah itu keluar dari VJX dan buka lagi. Log telah disimpan di lokasi di bawah ini; jika masih terjadi, kirimkan ke pengembang.',
+    crashQuit: 'Keluar dari VJX',
     crashOpenFolder: 'Buka Folder Log',
     crashClose: 'Tutup',
   },
@@ -2354,11 +2354,11 @@ const mainLocale = {
     dialogImportMessage: 'Không thể nhập trực tiếp thư mục hệ thống hoặc thư mục người dùng thông thường.\nVui lòng chọn một thư mục chuyên lưu nhạc.',
     dialogChooseOther: 'Chọn thư mục khác',
     dialogCancel: 'Hủy',
-    crashTitle: 'Folia đã gặp sự cố',
+    crashTitle: 'VJX đã gặp sự cố',
     crashMessage: 'Ứng dụng đã gặp sự cố và tệp nhật ký đã được lưu. Gửi nhật ký cho nhà phát triển sẽ giúp giải quyết vấn đề.',
-    crashBlockedStartMessage: 'Tiến trình trang bị kết thúc ngay khi vừa khởi động, thường là do phần mềm bảo mật chặn Folia.',
-    crashBlockedStartDetail: 'Khi Kaspersky không nhận ra Folia.exe, nó xếp ứng dụng vào nhóm bị hạn chế và System Watcher chặn tiến trình trang.\n\nCách khắc phục: trong Kaspersky, thêm Folia.exe vào "Ứng dụng tin cậy" và chọn "Không giám sát hoạt động của ứng dụng". Chỉ chuyển sang nhóm Tin cậy thì không có tác dụng. Với phần mềm bảo mật khác, hãy thêm Folia.exe vào danh sách tin cậy hoặc danh sách loại trừ.\n\nSau đó thoát Folia và mở lại. Nhật ký đã được lưu ở vị trí bên dưới; nếu vẫn lỗi, hãy gửi nhật ký cho nhà phát triển.',
-    crashQuit: 'Thoát Folia',
+    crashBlockedStartMessage: 'Tiến trình trang bị kết thúc ngay khi vừa khởi động, thường là do phần mềm bảo mật chặn VJX.',
+    crashBlockedStartDetail: 'Khi Kaspersky không nhận ra VJX.exe, nó xếp ứng dụng vào nhóm bị hạn chế và System Watcher chặn tiến trình trang.\n\nCách khắc phục: trong Kaspersky, thêm VJX.exe vào "Ứng dụng tin cậy" và chọn "Không giám sát hoạt động của ứng dụng". Chỉ chuyển sang nhóm Tin cậy thì không có tác dụng. Với phần mềm bảo mật khác, hãy thêm VJX.exe vào danh sách tin cậy hoặc danh sách loại trừ.\n\nSau đó thoát VJX và mở lại. Nhật ký đã được lưu ở vị trí bên dưới; nếu vẫn lỗi, hãy gửi nhật ký cho nhà phát triển.',
+    crashQuit: 'Thoát VJX',
     crashOpenFolder: 'Mở thư mục nhật ký',
     crashClose: 'Đóng',
   },
@@ -2706,7 +2706,7 @@ const FOLIA_GITHUB_REPOSITORY = {
   repo: 'folia-major',
 };
 const WINDOWS_APP_USER_MODEL_ID = 'top.izuna.foliamajor';
-const REMOTE_CONTROL_WINDOW_TITLE = 'Folia Remote';
+const REMOTE_CONTROL_WINDOW_TITLE = 'VJX Remote';
 const WINDOW_PLAYBACK_HANDOFF_REQUEST_TIMEOUT_MS = 800;
 const bundledAppIconPath = path.join(__dirname, '../build/icon.png');
 const extraResourceIconPath = path.join(process.resourcesPath, 'icon.png');
@@ -2715,6 +2715,9 @@ const bundledMacTrayIcon2xPath = path.join(__dirname, '../build/trayTemplate@2x.
 const extraResourceMacTrayIconPath = path.join(process.resourcesPath, 'trayTemplate.png');
 const extraResourceMacTrayIcon2xPath = path.join(process.resourcesPath, 'trayTemplate@2x.png');
 const APP_ICON_PATH = fs.existsSync(bundledAppIconPath) ? bundledAppIconPath : extraResourceIconPath;
+const bundledTaskbarIconPath = path.join(__dirname, '../build/vjx-purple-x.png');
+const extraResourceTaskbarIconPath = path.join(process.resourcesPath, 'vjx-purple-x.png');
+const APP_TASKBAR_ICON_PATH = fs.existsSync(bundledTaskbarIconPath) ? bundledTaskbarIconPath : extraResourceTaskbarIconPath;
 const THUMBAR_ICON_DIR = path.join(__dirname, '../build/thumbar');
 
 function loadThumbarIcon(name) {
@@ -2748,12 +2751,13 @@ const windowsThumbar = createWindowsThumbar({
 
 // macOS menu bar icons should be monochrome template images with transparent backgrounds.
 function createTrayIconImage() {
+  // Windows/Linux use the purple X-only brand mark. macOS keeps its native monochrome template icon.
   if (process.platform !== 'darwin') {
-    return APP_ICON_PATH;
+    return APP_TASKBAR_ICON_PATH;
   }
 
   if (!nativeImage || typeof nativeImage.createFromPath !== 'function') {
-    return APP_ICON_PATH;
+    return APP_TASKBAR_ICON_PATH;
   }
 
   const trayImagePath = fs.existsSync(bundledMacTrayIconPath)
@@ -2765,7 +2769,7 @@ function createTrayIconImage() {
   const trayImage = nativeImage.createFromPath(trayImagePath);
 
   if (trayImage.isEmpty()) {
-    return APP_ICON_PATH;
+    return APP_TASKBAR_ICON_PATH;
   }
 
   const retinaImage = nativeImage.createFromPath(trayImage2xPath);
@@ -2963,7 +2967,7 @@ const perfCheckHost = createPerfCheckHost({
   BrowserWindow,
   screen,
   preloadPath: path.join(__dirname, 'preload.cjs'),
-  iconPath: APP_ICON_PATH,
+  iconPath: APP_TASKBAR_ICON_PATH,
   loadAppEntry,
   isolateFirstPartyWindow,
   isFirstPartyWindowContents,
@@ -3586,7 +3590,7 @@ function refreshTrayMenu() {
   ]);
 
   appTray.setContextMenu(menu);
-  appTray.setToolTip('Folia');
+  appTray.setToolTip('VJX');
 }
 
 function ensureTray() {
@@ -5738,7 +5742,7 @@ function createRemoteControlWindow() {
     maximizable: false,
     alwaysOnTop: remoteControlAlwaysOnTop,
     skipTaskbar: remoteControlSkipTaskbarEnabled,
-    icon: APP_ICON_PATH,
+    icon: APP_TASKBAR_ICON_PATH,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),
       nodeIntegration: false,
@@ -5943,7 +5947,7 @@ function createWindow(options = {}) {
       vibrancy: (!useTransparentWindow && enableNativeBlur) && process.platform === 'darwin' ? 'fullscreen-ui' : undefined,
       backgroundMaterial: (!useTransparentWindow && enableNativeBlur) && process.platform === 'win32' ? 'acrylic' : undefined,
       autoHideMenuBar: true,
-      icon: APP_ICON_PATH,
+      icon: APP_TASKBAR_ICON_PATH,
       skipTaskbar: mainWindowSkipTaskbarEnabled,
       // Desktop windows already live below every normal window; alwaysOnTop is meaningless here.
       alwaysOnTop: useWallpaperGeometry ? false : mainWindowAlwaysOnTop,
@@ -7626,7 +7630,7 @@ async function openVisualOutputWindow(displayId) {
     fullscreen: false,
     autoHideMenuBar: true,
     backgroundColor: '#000000',
-    title: 'Folia Visual Output · 屏幕 ' + displayIndex,
+    title: 'VJX Visual Output · 屏幕 ' + displayIndex,
     webPreferences: { backgroundThrottling: false, contextIsolation: true, nodeIntegration: false, sandbox: true },
   });
   visualOutputWindows.set(id, { id, displayId: targetDisplay.id, visualizerMode: null, window: win });

@@ -1,6 +1,6 @@
 {
   "name": "folia-major",
-  "productName": "Folia",
+  "productName": "VJX",
   "desktopName": "folia-major.desktop",
   "description": "Lyrics Reimagine",
   "author": {
@@ -84,7 +84,7 @@
   "build": {
     "extends": "file:build/bundledSources.mjs",
     "appId": "top.izuna.foliamajor",
-    "productName": "Folia",
+    "productName": "VJX",
     "beforePack": "build/beforePack.cjs",
     "afterPack": "build/afterPack.cjs",
     "electronLanguages": [
@@ -111,6 +111,7 @@
       "shared/**/*",
       "package.json",
       "build/miao.png",
+      "build/vjx-purple-x.png",
       "build/thumbar/*.png"
     ],
     "asarUnpack": [
@@ -176,6 +177,10 @@
           "windowtolayer",
           "windowtolayer-COPYING"
         ]
+      },
+      {
+        "from": "build/icon.ico",
+        "to": "vjx-desktop-icon.ico"
       }
     ],
     "mac": {
@@ -220,7 +225,7 @@
       "target": [
         "nsis"
       ],
-      "icon": "build/icon.png",
+      "icon": "build/vjx-purple-x.ico",
       "extraResources": [
         {
           "from": "build",

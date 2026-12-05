@@ -9,10 +9,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Folia" />
-    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
-    <title>Folia</title>
+    <meta name="apple-mobile-web-app-title" content="VJX" />
+    <link rel="icon" type="image/png" href="/vjx-app-icon.png" />
+    <link rel="apple-touch-icon" href="/vjx-app-icon.png" />
+    <title>VJX</title>
     <script src="/runtime-config.js"></script>
   <script type="importmap">
 {
@@ -203,15 +203,20 @@
           transform: none;
         }
       }
+
+      #app-splash .app-splash-logo {
+        display: block;
+        width: min(58vw, 380px);
+        max-height: 58vh;
+        object-fit: contain;
+        filter: drop-shadow(0 18px 42px rgba(0, 0, 0, 0.35));
+      }
     </style>
 </head>
   <body>
-    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading Folia">
+    <div id="app-splash" role="status" aria-live="polite" aria-label="Loading VJX">
       <div class="app-splash-inner">
-        <div class="app-splash-wordmark" aria-label="VJ X">
-          <span class="app-splash-vj">VJ</span>
-          <span class="app-splash-x">X</span>
-        </div>
+        <img class="app-splash-logo" src="/vjx-logo.png" alt="VJX" />
         <div class="app-splash-status" aria-hidden="true">启动中...</div>
       </div>
     </div>
