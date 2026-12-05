@@ -1,6 +1,9 @@
 name: VJX Windows installer (manual)
 
 on:
+  push:
+    branches:
+      - feature/vjx-auto-update
   workflow_dispatch:
 
 permissions:
